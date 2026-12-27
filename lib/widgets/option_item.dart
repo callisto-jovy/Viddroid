@@ -47,5 +47,6 @@ class OptionItem {
   }
 
   @override
-  int get hashCode => onTap.hashCode ^ iconData.hashCode ^ title.hashCode ^ subtitle.hashCode;
+  int get hashCode =>
+      onTap.hashCode ^ iconData.hashCode ^ title.hashCode ^ subtitle.hashCode;
 }

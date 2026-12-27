@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/widgets/settings/settings_section.dart';
 
 class SettingsList extends StatefulWidget {
@@ -39,7 +39,8 @@ class _SettingsListState extends State<SettingsList> {
                   });
                 },
                 destinations: widget.sections
-                    .map((e) => NavigationRailDestination(icon: e.icon, label: e.title))
+                    .map((e) =>
+                        NavigationRailDestination(icon: e.icon, label: e.title))
                     .toList(),
               ),
             )),

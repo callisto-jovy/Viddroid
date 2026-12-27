@@ -1,5 +1,5 @@
 import 'package:awesome_snackbar_content/awesome_snackbar_content.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 SnackBar _defaultBar(Widget content) => SnackBar(
     elevation: 0,
@@ -15,8 +15,8 @@ SnackBar successSnackbar(String message) => _defaultBar(
       ),
     );
 
-SnackBar infoSnackbar(String message) => _defaultBar(
-    AwesomeSnackbarContent(title: 'Hey!', message: message, contentType: ContentType.help));
+SnackBar infoSnackbar(String message) => _defaultBar(AwesomeSnackbarContent(
+    title: 'Hey!', message: message, contentType: ContentType.help));
 
 SnackBar errorSnackbar(String message) => _defaultBar(
       AwesomeSnackbarContent(

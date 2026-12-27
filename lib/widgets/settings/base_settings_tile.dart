@@ -1,11 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/widgets/option_item.dart';
 import 'package:viddroid/widgets/settings/abstract_settings_tile.dart';
 import 'package:viddroid/widgets/settings/navigation_settings_tile.dart';
 import 'package:viddroid/widgets/settings/selection_settings_tile.dart';
 import 'package:viddroid/widgets/settings/switch_settings_tile.dart';
 
-enum SettingsTileType { simpleTile, switchTile, navigationTile, selectionTile, inputTile }
+enum SettingsTileType {
+  simpleTile,
+  switchTile,
+  navigationTile,
+  selectionTile,
+  inputTile
+}
 
 class SimpleSettingsTile extends StatefulWidget {
   const SimpleSettingsTile({
@@ -49,7 +55,8 @@ class SimpleSettingsTile extends StatefulWidget {
   State<SimpleSettingsTile> createState() => _SimpleSettingsTileState();
 }
 
-class _SimpleSettingsTileState extends State<SimpleSettingsTile> with SettingsTile {
+class _SimpleSettingsTileState extends State<SimpleSettingsTile>
+    with SettingsTile {
   bool isPressed = false;
 
   @override
@@ -84,7 +91,8 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile> with SettingsTi
                 errorBorder: InputBorder.none,
                 disabledBorder: InputBorder.none,
                 hintText: widget.formFieldHint,
-                contentPadding: const EdgeInsets.only(left: 18, bottom: 11, top: 11, right: 15)),
+                contentPadding: const EdgeInsets.only(
+                    left: 18, bottom: 11, top: 11, right: 15)),
           ),
         ],
       );
@@ -104,7 +112,8 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile> with SettingsTi
       children: [
         if (widget.trailing != null) widget.trailing!,
         if (widget.tileType == SettingsTileType.switchTile)
-          SwitchSettingsTile(toggled: widget.toggled, onToggle: widget.onToggle),
+          SwitchSettingsTile(
+              toggled: widget.toggled, onToggle: widget.onToggle),
         if (widget.tileType == SettingsTileType.navigationTile)
           NavigationSettingsTile(
             value: widget.value,
@@ -173,7 +182,8 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile> with SettingsTi
                       ],
                     ),
                   ),
-                  if (widget.description == null && additionalInfo.needToShowDivider)
+                  if (widget.description == null &&
+                      additionalInfo.needToShowDivider)
                     const Divider(
                       height: 0,
                       thickness: 0.7,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/widgets/settings/base_settings_tile.dart';
 
 import 'abstract_settings_tile.dart';
@@ -26,7 +26,9 @@ class SettingsSection extends StatelessWidget {
       padding: margin ??
           EdgeInsets.only(
             top: textScaler.scale(14),
-            bottom: isLastNonDescriptive ? textScaler.scale(27) : textScaler.scale(10),
+            bottom: isLastNonDescriptive
+                ? textScaler.scale(27)
+                : textScaler.scale(10),
             left: 16,
             right: 16,
           ),
@@ -41,7 +43,8 @@ class SettingsSection extends StatelessWidget {
           // TODO: Remove scrolling in the card itself, make the card expand and scrollable
           Flexible(
             child: Card(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
               elevation: 2,
               child: buildTileList(),
             ),
@@ -61,13 +64,15 @@ class SettingsSection extends StatelessWidget {
 
         var enableTop = false;
 
-        if (index == 0 || (index > 0 && (tiles[index - 1]).description != null)) {
+        if (index == 0 ||
+            (index > 0 && (tiles[index - 1]).description != null)) {
           enableTop = true;
         }
 
         var enableBottom = false;
 
-        if (index == tiles.length - 1 || (index < tiles.length && (tile).description != null)) {
+        if (index == tiles.length - 1 ||
+            (index < tiles.length && (tile).description != null)) {
           enableBottom = true;
         }
         return SettingsTileAdditionalInfo(

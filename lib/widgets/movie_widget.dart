@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/views/video_player.dart';
 
@@ -10,7 +10,8 @@ class MovieWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ElevatedButton.icon(
-      onPressed: () => VideoPlayer.open(context, _fetchResponse, _fetchResponse.toLoadRequest()),
+      onPressed: () => VideoPlayer.open(
+          context, _fetchResponse, _fetchResponse.toLoadRequest()),
       icon: const Icon(Icons.play_arrow),
       label: const Text('Play'),
     );

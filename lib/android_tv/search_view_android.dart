@@ -1,18 +1,16 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_sticky_header/flutter_sticky_header.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:viddroid/android_tv/tv_card.dart';
+import 'package:viddroid/android_tv/watchable_view_android.dart';
+import 'package:viddroid/constants.dart';
+import 'package:viddroid/provider/providers.dart';
+import 'package:viddroid/util/capsules/fetch.dart';
+import 'package:viddroid/util/capsules/media.dart';
+import 'package:viddroid/util/capsules/search.dart';
 import 'package:viddroid/util/extensions/iterable_extension.dart';
-import 'package:viddroid/widgets/cards/search_response_card.dart';
-
-import '../provider/providers.dart';
-import '../util/capsules/media.dart';
-import '../util/capsules/search.dart';
-import '../widgets/snackbars.dart';
-import '../widgets/text_search_field_widget.dart';
+import 'package:viddroid/widgets/search_state.dart';
+import 'package:viddroid/widgets/snackbars.dart';
+import 'package:viddroid/widgets/text_search_field_widget.dart';
 
 class AndroidSearchView extends StatefulWidget {
   const AndroidSearchView({super.key});
@@ -21,157 +19,107 @@ class AndroidSearchView extends StatefulWidget {
   State<AndroidSearchView> createState() => _AndroidSearchViewState();
 }
 
-class _AndroidSearchViewState extends State<AndroidSearchView> {
-  final TextEditingController _searchController = TextEditingController();
+class _AndroidSearchViewState extends State<AndroidSearchView>
+    with SearchState {
+  bool _opening = false;
 
-  final List<TvType> _currentSelectedValues = TvType.values;
-
-  final StreamController<List<SearchResponse>> _searchResults =
-      StreamController<List<SearchResponse>>();
-
-  final GlobalKey<FormFieldState> _formFieldKey = GlobalKey<FormFieldState>();
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _searchResults.close();
-    super.dispose();
-  }
-
-  Widget _buildSearchField() {
-    return Focus(
-      canRequestFocus: false,
-      onKeyEvent: _handleKeyEvent,
-      child: TextSearchField(
-        controller: _searchController,
-        onSubmitted: (text) {
-          final List<SearchResponse> totalResponses = [];
-          Providers().search(text, _currentSelectedValues).listen((event) {
-            totalResponses.addAll(event);
-            _searchResults.add(totalResponses);
-          }).onError((error, stackTrace) {
-            ScaffoldMessenger.of(context).showSnackBar(errorSnackbar(error.toString()));
-            if (kDebugMode) {
-              print(stackTrace);
-            }
-          });
-        },
-        formFieldKey: _formFieldKey,
-      ),
-    );
-  }
-
-  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (LogicalKeyboardKey.arrowLeft == event.logicalKey) {
-      FocusManager.instance.primaryFocus!.focusInDirection(TraversalDirection.left);
-    } else if (LogicalKeyboardKey.arrowRight == event.logicalKey) {
-      FocusManager.instance.primaryFocus!.focusInDirection(TraversalDirection.right);
-    } else if (LogicalKeyboardKey.arrowUp == event.logicalKey) {
-      FocusManager.instance.primaryFocus!.focusInDirection(TraversalDirection.up);
-    } else if (LogicalKeyboardKey.arrowDown == event.logicalKey) {
-      FocusManager.instance.primaryFocus!.focusInDirection(TraversalDirection.down);
+  Future<void> _open(SearchResponse searchResponse) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      final FetchResponse response = await Providers().fetch(searchResponse);
+      if (!mounted) return;
+      Navigator.push(context,
+          MaterialPageRoute(builder: (_) => AndroidWatchableView(response)));
+    } catch (e, s) {
+      logger.e('Could not load the details', error: e, stackTrace: s);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(errorSnackbar(e.toString()));
+    } finally {
+      if (mounted) setState(() => _opening = false);
     }
-    return KeyEventResult.handled;
   }
 
-  Widget _buildSearchStreamBuilder() {
-    return StreamBuilder(
-      stream: _searchResults.stream,
-      builder: (context, AsyncSnapshot<List<SearchResponse>> snapshot) {
-        if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-          final List<String> validProviders = snapshot.data!.map((e) => e.apiName).unique(
-                (element) => element,
-              );
-
-          return CustomScrollView(
-            primary: false,
-            shrinkWrap: true,
-            scrollDirection: Axis.vertical,
-//            controller: ScrollController(),
-            slivers: validProviders.map((provider) {
-              List<SearchResponse> resp =
-                  snapshot.data!.where((element) => element.apiName == provider).toList();
-
-              return SliverStickyHeader(
-                header: Container(
-                  padding: const EdgeInsets.all(10),
-                  alignment: Alignment.centerLeft,
-                  margin: const EdgeInsets.only(left: 10),
-                  decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: Theme.of(context).colorScheme.secondaryContainer),
-                  child: Text(
-                    provider,
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-                  ),
-                ),
-                sliver: SliverPadding(
-                  padding: const EdgeInsets.all(20),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: 30,
-                      mainAxisSpacing: 30,
+  Widget _buildCard(SearchResponse response, {required bool autofocus}) {
+    return SizedBox(
+      width: 150,
+      child: TvCard(
+        autofocus: autofocus,
+        onPressed: () => _open(response),
+        child: Column(
+          children: [
+            Expanded(
+              child: response.thumbnail == null
+                  ? const Icon(Icons.question_mark_rounded)
+                  : CachedNetworkImage(
+                      imageUrl: response.thumbnail!,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorWidget: (context, url, error) =>
+                          const Icon(Icons.error),
                     ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final SearchResponse searchResponse = resp[index];
-                        return GridTile(child: SearchResponseCard(searchResponse));
-                      },
-                      childCount: resp.length,
-                    ),
-                  ),
-                ),
-              );
-            }).toList(),
-          );
-        } else if (snapshot.hasError) {
-          return Text('Something went wrong. ${snapshot.error!}');
-        } else {
-          return _buildShimmerPlaceholder();
-        }
-      },
-    );
-  }
-
-  Widget _buildShimmerPlaceholder() {
-    //Placeholder with shimmer
-    return Shimmer.fromColors(
-      baseColor: Colors.black12,
-      highlightColor: Colors.grey.shade800,
-      period: const Duration(milliseconds: 2500),
-      child: GridView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: 8,
-        //It is not possible to show more 8 items
-        physics: const NeverScrollableScrollPhysics(),
-        itemBuilder: (context, i) {
-          return const Card();
-        },
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(response.title,
+                  maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildResults() {
+    if (results.isEmpty) {
+      return Center(
+        child: searching
+            ? const CircularProgressIndicator()
+            : Text(formFieldKey.currentState?.value?.isNotEmpty ?? false
+                ? 'No results.'
+                : 'Search for movies, shows and anime.'),
+      );
+    }
+
+    final List<String> providers = results.map((e) => e.apiName).unique();
+    return ListView.builder(
+      // A new search needs new cards, otherwise the first one would not autofocus.
+      key: ObjectKey(results),
+      itemCount: providers.length,
+      itemBuilder: (context, row) {
+        final List<SearchResponse> responses = results
+            .where((element) => element.apiName == providers[row])
+            .toList();
+        return TvRow(
+          title: providers[row],
+          height: 260,
+          itemCount: responses.length,
+          itemBuilder: (_, index) =>
+              _buildCard(responses[index], autofocus: row == 0 && index == 0),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search'),
-      ),
-      body: Column(
-        mainAxisSize: MainAxisSize.max,
-        children: [
-          _buildSearchField(),
-          Expanded(
-            flex: 4,
-            child: _buildSearchStreamBuilder(),
-          ),
-        ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  tvPadding - 10, 16, tvPadding - 10, 0),
+              child: TextSearchField(
+                controller: searchController,
+                onSubmitted: (text) => search(text, TvType.values),
+                formFieldKey: formFieldKey,
+              ),
+            ),
+            if (_opening) const LinearProgressIndicator(),
+            Expanded(child: _buildResults()),
+          ],
+        ),
       ),
     );
   }

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:subtitle/subtitle.dart';
 
@@ -9,7 +9,8 @@ class SubtitleWidget extends StatefulWidget {
 
   final StreamController<SubtitleController> subtitleStream;
 
-  const SubtitleWidget({super.key, required this.player, required this.subtitleStream});
+  const SubtitleWidget(
+      {super.key, required this.player, required this.subtitleStream});
 
   @override
   State<SubtitleWidget> createState() => _SubtitleWidgetState();
@@ -65,8 +66,10 @@ class _SubtitleWidgetState extends State<SubtitleWidget> {
           child: Text(
             softWrap: true,
             subtitle?.data ?? '',
-            style:
-                const TextStyle(backgroundColor: Colors.black54, fontSize: 25, color: Colors.white),
+            style: const TextStyle(
+                backgroundColor: Colors.black54,
+                fontSize: 25,
+                color: Colors.white),
           ),
         ),
       ],

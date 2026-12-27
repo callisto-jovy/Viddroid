@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/widgets/option_item.dart';
 
 /// Taken from: https://github.com/fluttercommunity/chewie/blob/master/lib/src/material/widgets/options_dialog.dart
@@ -33,11 +32,13 @@ class _OptionsDialogState extends State<OptionsDialog> {
               itemCount: widget.options.length,
               itemBuilder: (context, i) {
                 return ListTile(
+                  autofocus: i == 0,
                   onTap: widget.options[i].onTap,
                   leading: Icon(widget.options[i].iconData),
                   title: Text(widget.options[i].title),
-                  subtitle:
-                      widget.options[i].subtitle != null ? Text(widget.options[i].subtitle!) : null,
+                  subtitle: widget.options[i].subtitle != null
+                      ? Text(widget.options[i].subtitle!)
+                      : null,
                 );
               },
             ),
@@ -49,6 +50,7 @@ class _OptionsDialogState extends State<OptionsDialog> {
             ),
           ),
           ListTile(
+            autofocus: widget.options.isEmpty,
             onTap: () => Navigator.pop(context),
             leading: const Icon(Icons.close),
             title: Text(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 mixin SettingsTile {
   Widget buildSetting(final BuildContext context,
@@ -10,10 +10,15 @@ mixin SettingsTile {
       ignoring: !enabled,
       child: Column(
         children: [
-          _buildTitle(context: context, additionalInfo: additionalInfo, titleContent: titleContent),
+          _buildTitle(
+              context: context,
+              additionalInfo: additionalInfo,
+              titleContent: titleContent),
           if (description != null)
             _buildDescription(
-                context: context, additionalInfo: additionalInfo, description: description),
+                context: context,
+                additionalInfo: additionalInfo,
+                description: description),
         ],
       ),
     );
@@ -44,8 +49,12 @@ mixin SettingsTile {
       required Widget titleContent}) {
     return ClipRRect(
       borderRadius: BorderRadius.vertical(
-        top: additionalInfo.enableTopBorderRadius ? const Radius.circular(12) : Radius.zero,
-        bottom: additionalInfo.enableBottomBorderRadius ? const Radius.circular(12) : Radius.zero,
+        top: additionalInfo.enableTopBorderRadius
+            ? const Radius.circular(12)
+            : Radius.zero,
+        bottom: additionalInfo.enableBottomBorderRadius
+            ? const Radius.circular(12)
+            : Radius.zero,
       ),
       child: Material(
         color: Colors.transparent,
@@ -72,8 +81,8 @@ class SettingsTileAdditionalInfo extends InheritedWidget {
   bool updateShouldNotify(SettingsTileAdditionalInfo oldWidget) => true;
 
   static SettingsTileAdditionalInfo of(BuildContext context) {
-    final SettingsTileAdditionalInfo? result =
-        context.dependOnInheritedWidgetOfExactType<SettingsTileAdditionalInfo>();
+    final SettingsTileAdditionalInfo? result = context
+        .dependOnInheritedWidgetOfExactType<SettingsTileAdditionalInfo>();
 
     return result ??
         const SettingsTileAdditionalInfo(

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/views/search_view.dart';
 import 'package:viddroid/views/settings_view.dart';
 import 'package:viddroid/widgets/watchables_list_widget.dart';

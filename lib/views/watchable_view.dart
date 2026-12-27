@@ -1,5 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/widgets/half_page_image.dart';
 import 'package:viddroid/widgets/movie_widget.dart';
@@ -58,7 +58,9 @@ class WatchableView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Flexible(
-            child: Container(padding: const EdgeInsets.only(right: 60), child: _buildThumbnail())),
+            child: Container(
+                padding: const EdgeInsets.only(right: 60),
+                child: _buildThumbnail())),
         Flexible(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

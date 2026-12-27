@@ -33,6 +33,7 @@ dependencies:
   flutter:
     sdk: flutter
 
+  material_ui: ^1.14.0
   cupertino_icons: ^2.0.0
   #uuid: ^3.0.7 # Not used atm
   awesome_snackbar_content: ^0.1.0 # UI enhancement

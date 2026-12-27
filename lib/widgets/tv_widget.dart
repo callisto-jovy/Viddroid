@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/views/video_player.dart';
 import 'package:viddroid/widgets/cards/episode_card.dart';
@@ -31,8 +31,9 @@ class _TvWidgetState extends State<TvWidget> {
   }
 
   void _loadEpisodesForSeason() {
-    episodes =
-        widget._fetchResponse.episodes.where((element) => element.season == dropdownValue).toList();
+    episodes = widget._fetchResponse.episodes
+        .where((element) => element.season == dropdownValue)
+        .toList();
   }
 
   void _displayVideoPlayer(final Episode episode) {
@@ -48,8 +49,10 @@ class _TvWidgetState extends State<TvWidget> {
       children: [
         DropdownButton<int>(
           icon: const Icon(Icons.menu),
-          items: List.generate(widget._fetchResponse.seasons,
-              (index) => DropdownMenuItem(value: index, child: Text('Season $index'))),
+          items: List.generate(
+              widget._fetchResponse.seasons,
+              (index) =>
+                  DropdownMenuItem(value: index, child: Text('Season $index'))),
           onChanged: (int? value) => setState(() {
             dropdownValue = value ?? 0;
             _loadEpisodesForSeason();

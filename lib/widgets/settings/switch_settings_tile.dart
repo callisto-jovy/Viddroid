@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SwitchSettingsTile extends StatelessWidget {
   final Function(bool value)? onToggle;
   final bool? toggled;
 
-  final WidgetStateProperty<Icon?> thumbIcon = WidgetStateProperty.resolveWith<Icon?>(
+  final WidgetStateProperty<Icon?> thumbIcon =
+      WidgetStateProperty.resolveWith<Icon?>(
     (Set<WidgetState> states) {
       // Thumb icon when the switch is selected.
       if (states.contains(WidgetState.selected)) {

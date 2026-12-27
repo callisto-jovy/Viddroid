@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/constants.dart';
 import 'package:viddroid/util/extensions/string_extension.dart';
 import 'package:viddroid/util/network/plugins/proxy_extension.dart';
@@ -28,7 +28,8 @@ class _SettingsViewState extends State<SettingsView> {
       description: Text(description),
       toggled: Settings().get(settingsKey),
       tileType: SettingsTileType.switchTile,
-      onToggle: (val) => setState(() => Settings().saveSetting(settingsKey, val)),
+      onToggle: (val) =>
+          setState(() => Settings().saveSetting(settingsKey, val)),
     );
   }
 
@@ -47,16 +48,17 @@ class _SettingsViewState extends State<SettingsView> {
                 SimpleSettingsTile(
                   leading: const Icon(Icons.language_sharp),
                   title: const Text('Language'),
-                  description: const Text('Choose the application\'s language.'),
-                  onPressed: (c) => ScaffoldMessenger.of(context)
-                      .showSnackBar(infoSnackbar('This feature is not implemented yet')),
+                  description:
+                      const Text('Choose the application\'s language.'),
+                  onPressed: (c) => ScaffoldMessenger.of(context).showSnackBar(
+                      infoSnackbar('This feature is not implemented yet')),
                   tileType: SettingsTileType.navigationTile,
                 ),
                 SimpleSettingsTile(
                   leading: const Icon(Icons.cloud),
                   title: const Text('Custom Proxy'),
-                  description:
-                      const Text('Set a custom proxy, which will be used for all requests.'),
+                  description: const Text(
+                      'Set a custom proxy, which will be used for all requests.'),
                   tileType: SettingsTileType.inputTile,
                   initialValue: Settings().get(Settings.proxy),
                   formFieldHint: 'IP:port',
@@ -65,8 +67,9 @@ class _SettingsViewState extends State<SettingsView> {
                       if (proxyRegex.hasMatch(value)) {
                         Settings().saveSetting(Settings.proxy, value);
                         dio.useProxy(value);
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(successSnackbar('The proxy has been set successfully!'));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            successSnackbar(
+                                'The proxy has been set successfully!'));
                       } else {
                         // Display error
                         ScaffoldMessenger.of(context).showSnackBar(errorSnackbar(
@@ -77,7 +80,8 @@ class _SettingsViewState extends State<SettingsView> {
                       dio.useProxy(null);
                       // The proxy has been cleared.
                       ScaffoldMessenger.of(context).showSnackBar(
-                          successSnackbar('The proxy has been cleared successfully!'));
+                          successSnackbar(
+                              'The proxy has been cleared successfully!'));
                     }
                   },
                 ),
@@ -91,7 +95,8 @@ class _SettingsViewState extends State<SettingsView> {
                 SimpleSettingsTile(
                   leading: const Icon(Icons.pageview_rounded),
                   title: const Text('Selected providers'),
-                  description: const Text('Choose which providers should be searched.'),
+                  description:
+                      const Text('Choose which providers should be searched.'),
                   tileType: SettingsTileType.navigationTile,
                   onPressed: (context) => Navigator.push(
                       context,
@@ -109,8 +114,7 @@ class _SettingsViewState extends State<SettingsView> {
                 _buildSwitchTile(
                   icon: Icons.fullscreen,
                   title: 'Fullscreen on play',
-                  description:
-                      'Enable fullscreen mode when starting playback.',
+                  description: 'Enable fullscreen mode when starting playback.',
                   settingsKey: Settings.changeFullscreen,
                 ),
                 _buildSwitchTile(
@@ -130,14 +134,15 @@ class _SettingsViewState extends State<SettingsView> {
                 SimpleSettingsTile(
                   leading: const Icon(Icons.forward_30),
                   title: const Text('Skip speed'),
-                  description:
-                      const Text('How many seconds are skipped forward/backward (in seconds).'),
+                  description: const Text(
+                      'How many seconds are skipped forward/backward (in seconds).'),
                   tileType: SettingsTileType.inputTile,
                   initialValue: Settings().get(Settings.seekSpeed).toString(),
                   formFieldHint: 'Seconds to skip',
                   onSubmitted: (value) {
                     if (value != null && value.isNotEmpty && value.isNumeric) {
-                      Settings().saveSetting(Settings.seekSpeed, int.parse(value));
+                      Settings()
+                          .saveSetting(Settings.seekSpeed, int.parse(value));
                     }
                   },
                 )

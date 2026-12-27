@@ -1,5 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../util/capsules/fetch.dart';
 
@@ -35,8 +35,10 @@ class EpisodeCard extends StatelessWidget {
                   ? _buildErrorImage()
                   : CachedNetworkImage(
                       imageUrl: _episode.thumbnail!,
-                      progressIndicatorBuilder: (context, url, downloadProgress) =>
-                          CircularProgressIndicator(value: downloadProgress.progress),
+                      progressIndicatorBuilder:
+                          (context, url, downloadProgress) =>
+                              CircularProgressIndicator(
+                                  value: downloadProgress.progress),
                       errorWidget: (context, url, error) => _buildErrorImage(),
                       imageBuilder: (context, imageProvider) => Image(
                           image: imageProvider,
@@ -53,7 +55,8 @@ class EpisodeCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(5),
               child: Text(_episode.name,
-                  softWrap: true, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  softWrap: true,
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),

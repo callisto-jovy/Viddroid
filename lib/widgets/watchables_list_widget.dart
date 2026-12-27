@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../util/watchable/watchable.dart';
 
@@ -23,7 +23,8 @@ class WatchablesList extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             color: Colors.teal[400],
-            child: const Text('This main page is work in progress. Bookmarked media will be displayed here.'),
+            child: const Text(
+                'This main page is work in progress. Bookmarked media will be displayed here.'),
           ),
         ],
       ),
