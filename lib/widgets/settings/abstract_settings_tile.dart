@@ -23,15 +23,15 @@ mixin SettingsTile {
       {required BuildContext context,
       required SettingsTileAdditionalInfo additionalInfo,
       required Widget description}) {
-    final scaleFactor = MediaQuery.of(context).textScaleFactor;
+    final textScaler = MediaQuery.textScalerOf(context);
 
     return Container(
       width: MediaQuery.of(context).size.width,
       padding: EdgeInsets.only(
         left: 18,
         right: 18,
-        top: 8 * scaleFactor,
-        bottom: additionalInfo.needToShowDivider ? 24 : 8 * scaleFactor,
+        top: textScaler.scale(8),
+        bottom: additionalInfo.needToShowDivider ? 24 : textScaler.scale(8),
       ),
       decoration: const BoxDecoration(),
       child: description,

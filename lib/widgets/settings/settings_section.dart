@@ -20,13 +20,13 @@ class SettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isLastNonDescriptive = (tiles.last).description == null;
-    final double scaleFactor = MediaQuery.of(context).textScaleFactor;
+    final TextScaler textScaler = MediaQuery.textScalerOf(context);
 
     return Padding(
       padding: margin ??
           EdgeInsets.only(
-            top: 14.0 * scaleFactor,
-            bottom: isLastNonDescriptive ? 27 * scaleFactor : 10 * scaleFactor,
+            top: textScaler.scale(14),
+            bottom: isLastNonDescriptive ? textScaler.scale(27) : textScaler.scale(10),
             left: 16,
             right: 16,
           ),
@@ -35,7 +35,7 @@ class SettingsSection extends StatelessWidget {
           Padding(
               padding: EdgeInsetsDirectional.only(
                 start: 18,
-                bottom: 5 * scaleFactor,
+                bottom: textScaler.scale(5),
               ),
               child: title),
           // TODO: Remove scrolling in the card itself, make the card expand and scrollable

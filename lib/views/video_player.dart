@@ -8,20 +8,19 @@ import 'package:local_notifier/local_notifier.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:viddroid/constants.dart';
+import 'package:viddroid/provider/providers.dart';
+import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/util/capsules/link.dart';
-import 'package:viddroid/util/capsules/option_item.dart';
+import 'package:viddroid/util/capsules/subtitle.dart' as internal;
 import 'package:viddroid/util/download/downloader.dart';
 import 'package:viddroid/util/extensions/string_extension.dart';
-import 'package:viddroid/util/video_player_intents.dart';
+import 'package:viddroid/util/setting/settings.dart';
+import 'package:viddroid/util/watchable/watchables.dart';
+import 'package:viddroid/widgets/option_item.dart';
 import 'package:viddroid/widgets/player/option_dialog.dart';
 import 'package:viddroid/widgets/player/playback_speed_dialog.dart';
-
-import '../util/capsules/subtitle.dart' as internal;
-import '../util/setting/settings.dart';
-import '../util/watchable/watchables.dart';
-import '../widgets/snackbars.dart';
-
-final navigatorKey = GlobalKey<NavigatorState>();
+import 'package:viddroid/widgets/player/video_player_intents.dart';
+import 'package:viddroid/widgets/snackbars.dart';
 
 class VideoPlayer extends StatefulWidget {
   final Stream<LinkResponse> stream;
@@ -34,6 +33,22 @@ class VideoPlayer extends StatefulWidget {
     required this.title,
     required this.hash,
   });
+
+  /// Replaces the current route with the player.
+  /// The saved playback position is keyed by provider, title and [episodeKey].
+  static void open(BuildContext context, FetchResponse response, LoadRequest request,
+      {String episodeKey = ''}) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VideoPlayer(
+          hash: '${response.apiName}${response.title}$episodeKey'.toMD5,
+          title: response.title,
+          stream: Providers().provider(response.apiName).load(request),
+        ),
+      ),
+    );
+  }
 
   @override
   State<VideoPlayer> createState() => _VideoPlayerState();
@@ -243,13 +258,7 @@ class _VideoPlayerState extends State<VideoPlayer> {
     return MaterialDesktopCustomButton(
       icon: const Icon(Icons.menu),
       onPressed: () async {
-        await showModalBottomSheet(
-          context: context,
-          shape: const BeveledRectangleBorder(),
-          isScrollControlled: true,
-          constraints: const BoxConstraints.tightForFinite(height: 300),
-          builder: (_) => _buildMenuList(),
-        );
+        await _showSheet((_) => _buildMenuList());
       },
     );
   }
@@ -258,70 +267,61 @@ class _VideoPlayerState extends State<VideoPlayer> {
     return const BackButton(color: Colors.white);
   }
 
-  /// TODO: Move bottom modal sheet to its own method with a function callback
+  Future<T?> _showSheet<T>(WidgetBuilder builder) {
+    return showModalBottomSheet<T>(
+      context: context,
+      shape: const BeveledRectangleBorder(),
+      isScrollControlled: true,
+      constraints: const BoxConstraints.tightForFinite(height: 300),
+      builder: builder,
+    );
+  }
+
   Widget _buildMenuList() {
     return OptionsDialog(options: [
       OptionItem(
           onTap: () async {
             // Pop old material dialog
             Navigator.pop(context);
-            _changePlaybackSpeed(await showModalBottomSheet<double>(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => const PlaybackSpeedDialog(speeds: _playbackSpeeds, selected: 1.0),
-            ));
+            _changePlaybackSpeed(await _showSheet<double>((_) => const PlaybackSpeedDialog(speeds: _playbackSpeeds, selected: 1.0)));
           },
           iconData: Icons.speed_outlined,
           title: 'Playback Speed'),
       OptionItem(
           onTap: () async {
             Navigator.pop(context);
-            await showModalBottomSheet(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => _buildStreamerList(),
-            );
+            await _showSheet((_) => _buildStreamerList());
           },
           iconData: Icons.video_collection,
           title: 'Stream Source'),
       OptionItem(
           onTap: () async {
             Navigator.pop(context);
-            await showModalBottomSheet(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => _buildVideoTracksList(),
-            );
+            await _showSheet((_) => _buildVideoTracksList());
           },
           iconData: Icons.fullscreen,
           title: 'Video track'),
       OptionItem(
           onTap: () async {
             Navigator.pop(context);
-            await showModalBottomSheet(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => _buildSubtitleList(),
-            );
+            await _showSheet((_) => _buildSubtitleList());
           },
           iconData: Icons.subtitles,
           title: 'Subtitles'),
-      OptionItem(
+      // Mobile pickers don't return a writable path, which the downloaders need.
+      if (!isMobile)
+        OptionItem(
           onTap: () async {
             Navigator.pop(context);
             //Pause the player
             _togglePlaying(player: true);
 
-            final String? result =
-                await FilePicker.platform.saveFile(dialogTitle: 'Please select where to save the file.', fileName: widget.title.cleanWindows);
+            // Only creates the empty target file, the downloader fills it.
+            final Uri? result = await FilePicker.saveFile(
+              dialogTitle: 'Please select where to save the file.',
+              fileName: '${widget.title.cleanWindows}.mp4',
+              bytes: Uint8List(0),
+            );
 
             // Dialog has been aborted
             if (result == null || _currentLink == null) {
@@ -335,7 +335,7 @@ class _VideoPlayerState extends State<VideoPlayer> {
             ).show();
 
             Downloaders()
-                .getDownloader(_currentLink!, result)
+                .getDownloader(_currentLink!, result.toFilePath())
                 ?.download(
                   (p0) => logger.i('Downloading with process $p0'),
                 )

@@ -1,21 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
-import 'package:viddroid/util/extensions/string_extension.dart';
 import 'package:viddroid/views/video_player.dart';
 import 'package:viddroid/widgets/cards/episode_card.dart';
-
-import '../provider/providers.dart';
 
 class TvWidget extends StatefulWidget {
   final TvFetchResponse _fetchResponse;
 
-  late final List<DropdownMenuItem<int>> _seasons;
-
-  TvWidget(this._fetchResponse, {super.key}) {
-    _seasons = List.generate(_fetchResponse.seasons, (index) => index)
-        .map((index) => DropdownMenuItem(value: index, child: Text('Season $index')))
-        .toList();
-  }
+  const TvWidget(this._fetchResponse, {super.key});
 
   @override
   State<TvWidget> createState() => _TvWidgetState();
@@ -45,18 +36,8 @@ class _TvWidgetState extends State<TvWidget> {
   }
 
   void _displayVideoPlayer(final Episode episode) {
-    // Hash calculated with The provider, the tv title, the season and the index.
-    final String episodeHash =
-        '${widget._fetchResponse.apiName}${widget._fetchResponse.title}${episode.season}${episode.index}'
-            .toMD5;
-
-    final Route route = MaterialPageRoute(
-        builder: (context) => VideoPlayer(
-            hash: episodeHash,
-            stream:
-                Providers().provider(widget._fetchResponse.apiName).load(episode.toLoadRequest()),
-            title: widget._fetchResponse.title));
-    Navigator.pushReplacement(context, route);
+    VideoPlayer.open(context, widget._fetchResponse, episode.toLoadRequest(),
+        episodeKey: '${episode.season}${episode.index}');
   }
 
   @override
@@ -67,7 +48,8 @@ class _TvWidgetState extends State<TvWidget> {
       children: [
         DropdownButton<int>(
           icon: const Icon(Icons.menu),
-          items: widget._seasons,
+          items: List.generate(widget._fetchResponse.seasons,
+              (index) => DropdownMenuItem(value: index, child: Text('Season $index'))),
           onChanged: (int? value) => setState(() {
             dropdownValue = value ?? 0;
             _loadEpisodesForSeason();

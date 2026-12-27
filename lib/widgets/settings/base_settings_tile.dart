@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:viddroid/util/capsules/option_item.dart';
+import 'package:viddroid/widgets/option_item.dart';
 import 'package:viddroid/widgets/settings/abstract_settings_tile.dart';
 import 'package:viddroid/widgets/settings/navigation_settings_tile.dart';
 import 'package:viddroid/widgets/settings/selection_settings_tile.dart';
@@ -125,7 +125,7 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile> with SettingsTi
     final BuildContext context,
     final SettingsTileAdditionalInfo additionalInfo,
   ) {
-    final scaleFactor = MediaQuery.of(context).textScaleFactor;
+    final textScaler = MediaQuery.textScalerOf(context);
 
     return InkWell(
       onTap: widget.onPressed == null
@@ -164,8 +164,8 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile> with SettingsTi
                         Expanded(
                           child: Padding(
                               padding: EdgeInsetsDirectional.only(
-                                top: 12.5 * scaleFactor,
-                                bottom: 12.5 * scaleFactor,
+                                top: textScaler.scale(12.5),
+                                bottom: textScaler.scale(12.5),
                               ),
                               child: widget.title),
                         ),

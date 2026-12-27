@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:viddroid/constants.dart';
 import 'package:viddroid/util/extensions/string_extension.dart';
 import 'package:viddroid/util/network/plugins/proxy_extension.dart';
+import 'package:viddroid/util/setting/settings.dart';
 import 'package:viddroid/views/providers_view.dart';
 import 'package:viddroid/widgets/settings/base_settings_tile.dart';
-
-import '../util/setting/settings.dart';
-import '../widgets/settings/settings_list.dart';
-import '../widgets/settings/settings_section.dart';
-import '../widgets/snackbars.dart';
+import 'package:viddroid/widgets/settings/settings_list.dart';
+import 'package:viddroid/widgets/settings/settings_section.dart';
+import 'package:viddroid/widgets/snackbars.dart';
 
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
@@ -18,6 +17,21 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
+  SimpleSettingsTile _buildSwitchTile(
+      {required IconData icon,
+      required String title,
+      required String description,
+      required String settingsKey}) {
+    return SimpleSettingsTile(
+      leading: Icon(icon),
+      title: Text(title),
+      description: Text(description),
+      toggled: Settings().get(settingsKey),
+      tileType: SettingsTileType.switchTile,
+      onToggle: (val) => setState(() => Settings().saveSetting(settingsKey, val)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -92,46 +106,26 @@ class _SettingsViewState extends State<SettingsView> {
               title: const Text('Video player'),
               icon: const Icon(Icons.video_label),
               tiles: [
-                SimpleSettingsTile(
-                  leading: const Icon(Icons.fullscreen),
-                  title: const Text('Fullscreen on play'),
-                  description: const Text('Enable fullscreen mode when starting playback.'),
-                  onPressed: null,
-                  toggled: Settings().get(Settings.changeFullscreen),
-                  tileType: SettingsTileType.switchTile,
-                  onToggle: (val) {
-                    setState(() {
-                      Settings().saveSetting(Settings.changeFullscreen, val);
-                    });
-                  },
-                ),
-                SimpleSettingsTile(
-                  leading: const Icon(Icons.lightbulb),
-                  title: const Text('Wakelock'),
+                _buildSwitchTile(
+                  icon: Icons.fullscreen,
+                  title: 'Fullscreen on play',
                   description:
-                      const Text("Keeps the device's display awake during video playback."),
-                  onPressed: null,
-                  toggled: Settings().get(Settings.wakelock),
-                  tileType: SettingsTileType.switchTile,
-                  onToggle: (val) {
-                    setState(() {
-                      Settings().saveSetting(Settings.wakelock, val);
-                    });
-                  },
+                      'Enable fullscreen mode when starting playback.',
+                  settingsKey: Settings.changeFullscreen,
                 ),
-                SimpleSettingsTile(
-                  leading: const Icon(Icons.save),
-                  title: const Text('Save previous player state'),
-                  description: const Text(
-                      "If enabled, the player's previous position will be saved. The next playback will start from that point on."),
-                  onPressed: null,
-                  toggled: Settings().get(Settings.keepPlayback),
-                  tileType: SettingsTileType.switchTile,
-                  onToggle: (val) {
-                    setState(() {
-                      Settings().saveSetting(Settings.keepPlayback, val);
-                    });
-                  },
+                _buildSwitchTile(
+                  icon: Icons.lightbulb,
+                  title: 'Wakelock',
+                  description:
+                      "Keeps the device's display awake during video playback.",
+                  settingsKey: Settings.wakelock,
+                ),
+                _buildSwitchTile(
+                  icon: Icons.save,
+                  title: 'Save previous player state',
+                  description:
+                      "If enabled, the player's previous position will be saved. The next playback will start from that point on.",
+                  settingsKey: Settings.keepPlayback,
                 ),
                 SimpleSettingsTile(
                   leading: const Icon(Icons.forward_30),

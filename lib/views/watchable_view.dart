@@ -1,25 +1,19 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
+import 'package:viddroid/widgets/half_page_image.dart';
+import 'package:viddroid/widgets/movie_widget.dart';
+import 'package:viddroid/widgets/tv_widget.dart';
 
-import '../widgets/half_page_image.dart';
-import '../widgets/movie_widget.dart';
-import '../widgets/tv_widget.dart';
-
-class WatchableView extends StatefulWidget {
+class WatchableView extends StatelessWidget {
   final FetchResponse _fetchResponse;
 
   const WatchableView(this._fetchResponse, {super.key});
 
-  @override
-  State<WatchableView> createState() => _WatchableViewState();
-}
-
-class _WatchableViewState extends State<WatchableView> {
   Widget _buildTitleText() {
     return Flexible(
       child: Text(
-        widget._fetchResponse.title,
+        _fetchResponse.title,
         softWrap: true,
         maxLines: 1,
         style: const TextStyle(
@@ -31,10 +25,10 @@ class _WatchableViewState extends State<WatchableView> {
   }
 
   Widget _buildThumbnail() {
-    return widget._fetchResponse.thumbnail == null
+    return _fetchResponse.thumbnail == null
         ? const Icon(Icons.error)
         : CachedNetworkImage(
-            imageUrl: widget._fetchResponse.thumbnail!,
+            imageUrl: _fetchResponse.thumbnail!,
             progressIndicatorBuilder: (context, url, downloadProgress) =>
                 CircularProgressIndicator(value: downloadProgress.progress),
             errorWidget: (context, url, error) => const Icon(Icons.error),
@@ -81,7 +75,7 @@ class _WatchableViewState extends State<WatchableView> {
                 ),
               ),
               Text(
-                widget._fetchResponse.description ?? 'N/A',
+                _fetchResponse.description ?? 'N/A',
                 maxLines: 5,
               ),
             ],
@@ -105,16 +99,16 @@ class _WatchableViewState extends State<WatchableView> {
                 ),
                 borderRadius: const BorderRadius.all(Radius.circular(5))),
             child: Text(
-              widget._fetchResponse.type.name.toUpperCase(),
+              _fetchResponse.type.name.toUpperCase(),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
           const SizedBox(
             width: 25,
           ),
-          widget._fetchResponse.duration != null
+          _fetchResponse.duration != null
               ? Text(
-                  widget._fetchResponse.duration!,
+                  _fetchResponse.duration!,
                 )
               : Container(),
         ],
@@ -123,7 +117,7 @@ class _WatchableViewState extends State<WatchableView> {
   }
 
   Widget _buildResponseWidget() {
-    final FetchResponse fetchResponse = widget._fetchResponse;
+    final FetchResponse fetchResponse = _fetchResponse;
 
     if (fetchResponse is MovieFetchResponse) {
       return MovieWidget(fetchResponse);
@@ -136,7 +130,6 @@ class _WatchableViewState extends State<WatchableView> {
 
   @override
   Widget build(BuildContext context) {
-    final FetchResponse fetchResponse = widget._fetchResponse;
     return Scaffold(
       appBar: AppBar(
         //title: _buildTitleText(),
@@ -146,9 +139,9 @@ class _WatchableViewState extends State<WatchableView> {
       extendBodyBehindAppBar: true,
       body: Stack(children: [
         HalfPageImage(
-            tag: fetchResponse.data,
-            imageURL: fetchResponse.backgroundImage,
-            headers: fetchResponse.thumbnailHeaders),
+            tag: _fetchResponse.data,
+            imageURL: _fetchResponse.backgroundImage,
+            headers: _fetchResponse.thumbnailHeaders),
         Container(
           padding: const EdgeInsets.all(70),
           child: Column(

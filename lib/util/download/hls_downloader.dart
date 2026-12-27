@@ -42,7 +42,7 @@ class HLSDownloader extends Downloader {
       padding = Padding('PKCS7')..init();
     }
 
-    final File outFile = File('$filePath.mp4');
+    final File outFile = File(filePath);
     final IOSink ioSink = outFile.openWrite(mode: FileMode.writeOnlyAppend);
 
     for (int i = 0; i < totalSegments; i++) {

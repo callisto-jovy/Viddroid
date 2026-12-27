@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:viddroid/android_tv/main_view_android.dart';
-import 'package:viddroid/util/custom_scroll_behaviour.dart';
 import 'package:viddroid/util/setting/settings.dart';
 import 'package:viddroid/util/watchable/watchables.dart';
 import 'package:viddroid/views/main_view.dart';
-
-import 'constants.dart';
+import 'package:viddroid/widgets/custom_scroll_behaviour.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,7 +37,7 @@ class MyApp extends StatelessWidget {
       ),
       themeMode: ThemeMode.system,
       scrollBehavior: CustomScrollBehaviour(),
-      home: isMobile ? const AndroidMainView(title: 'Viddroid') : const MainView(title: 'Viddroid'),
+      home: const MainView(title: 'Viddroid'),
     );
   }
 }

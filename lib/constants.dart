@@ -3,7 +3,7 @@ import 'dart:io' show Platform;
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:logger/logger.dart';
 import 'package:viddroid/util/network/plugins/proxy_extension.dart';
 import 'package:viddroid/util/setting/settings.dart';
@@ -71,13 +71,10 @@ Future<Response> simplePost(String url, Object? body,
     );
 
 
-bool get isMobile {
-  if (kIsWeb) {
-    return false;
-  } else {
-    return Platform.isIOS || Platform.isAndroid;
-  }
-}
+bool get isMobile =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.android);
 
 bool get isDesktop {
   if (kIsWeb) {
