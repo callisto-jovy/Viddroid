@@ -1,5 +1,5 @@
-import 'package:dio/dio.dart';
 import 'package:dio/dio.dart' as dio;
+import 'package:dio/dio.dart';
 import 'package:puppeteer/protocol/network.dart';
 import 'package:puppeteer/puppeteer.dart';
 import 'package:viddroid/constants.dart';
@@ -7,17 +7,18 @@ import 'package:viddroid/util/network/plugins/custom_stealth_plugin.dart';
 
 class CloudFlareInterceptor extends Interceptor {
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  void onRequest(
+      RequestOptions options, RequestInterceptorHandler handler) async {
     // Download the Chromium binaries, launch it and connect to the "DevTools"
-    final Browser browser =
-        await puppeteer.launch(headless: true, plugins: [CustomStealthPlugin()]);
+    final Browser browser = await puppeteer
+        .launch(headless: true, plugins: [CustomStealthPlugin()]);
 
     // Open a new tab
     final Page page = await browser.newPage();
     await page.setJavaScriptEnabled(true);
     await page.setUserAgent(userAgent);
-    await page
-        .setExtraHTTPHeaders(options.headers.map((key, value) => MapEntry(key, value.toString())));
+    await page.setExtraHTTPHeaders(
+        options.headers.map((key, value) => MapEntry(key, value.toString())));
 
     await page.goto(options.path);
     //await page.click('#os_player');
@@ -37,7 +38,8 @@ class CloudFlareInterceptor extends Interceptor {
     options.followRedirects = true;
 
     handler.resolve(
-      dio.Response<String?>(data: body, requestOptions: options, statusCode: 200),
+      dio.Response<String?>(
+          data: body, requestOptions: options, statusCode: 200),
     );
     // super.onRequest(options, handler);
   }

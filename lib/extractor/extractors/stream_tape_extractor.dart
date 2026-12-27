@@ -10,10 +10,12 @@ class StreamTapeExtractor extends Extractor {
       : super('StreamTape', 'https://streamtape.com', 'https://streamtape.com',
             altUrls: ['https://streamtape.net']);
 
-  final linkRegex = RegExp(r"""'robotlink'\)\.innerHTML = '(.+?)'\+ \('(.+?)'\)""");
+  final linkRegex =
+      RegExp(r"""'robotlink'\)\.innerHTML = '(.+?)'\+ \('(.+?)'\)""");
 
   @override
-  Stream<LinkResponse> extract(String url, {Map<String, String>? headers}) async* {
+  Stream<LinkResponse> extract(String url,
+      {Map<String, String>? headers}) async* {
     final Response urlResponse = await simpleGet(url, headers: headers);
 
     final String responseBody = urlResponse.data;
@@ -23,7 +25,8 @@ class StreamTapeExtractor extends Extractor {
       return;
     }
 
-    final String directUrl = 'https:${regExpMatch[1]! + regExpMatch[2]!.substring(3)}';
+    final String directUrl =
+        'https:${regExpMatch[1]! + regExpMatch[2]!.substring(3)}';
 
     yield LinkResponse(directUrl, url, '', MediaQuality.unknown, title: name);
   }

@@ -40,35 +40,43 @@ class Providers {
     SolarMovie(),
   ];
 
-  Future<List<SiteProvider>> providers() async => await Settings().getSelectedProviders();
+  Future<List<SiteProvider>> providers() async =>
+      await Settings().getSelectedProviders();
 
   SiteProvider provider(final String apiName) {
     return siteProviders.where((element) => element.name == apiName).first;
   }
 
-  Stream<List<SearchResponse>> search(final String query, final List<TvType> searchTypes) async* {
+  Stream<List<SearchResponse>> search(
+      final String query, final List<TvType> searchTypes) async* {
     final List<SiteProvider> pvds = await providers();
     for (final SiteProvider provider in pvds) {
       if (searchTypes.any((element) => provider.types.contains(element))) {
         try {
-          final List<SearchResponse> searchResponses = await provider.search(query);
+          final List<SearchResponse> searchResponses =
+              await provider.search(query);
           yield searchResponses;
         } catch (e, trace) {
           if (e is DioException) {
             logger.e('Error while searching the url: ${e.response?.realUri}.');
           }
-          logger.e('An error occurred while searching one of the providers.', error: e, stackTrace: trace);
+          logger.e('An error occurred while searching one of the providers.',
+              error: e, stackTrace: trace);
         }
       }
     }
   }
 
   Future<FetchResponse> fetch(final SearchResponse searchResponse) async {
-    return siteProviders.firstWhere((element) => element.name == searchResponse.apiName).fetch(searchResponse);
+    return siteProviders
+        .firstWhere((element) => element.name == searchResponse.apiName)
+        .fetch(searchResponse);
   }
 
   Stream<LinkResponse> load(final LoadRequest loadRequest) async* {
-    await for (LinkResponse lr in siteProviders.firstWhere((element) => element.name == loadRequest.apiName).load(loadRequest)) {
+    await for (LinkResponse lr in siteProviders
+        .firstWhere((element) => element.name == loadRequest.apiName)
+        .load(loadRequest)) {
       yield lr;
     }
   }

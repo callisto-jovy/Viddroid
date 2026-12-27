@@ -13,11 +13,12 @@ extension ProxyX on Dio {
   /// If [proxyUrl] is empty or `null`, does nothing.
   void useProxy(String? proxyUrl) {
     if (proxyUrl != null && proxyUrl.isNotEmpty) {
-      (httpClientAdapter as IOHttpClientAdapter).onHttpClientCreate = (client) => client
-        ..findProxy = (url) {
-          return 'PROXY $proxyUrl';
-        }
-        ..badCertificateCallback = (cert, host, post) => Platform.isAndroid;
+      (httpClientAdapter as IOHttpClientAdapter).onHttpClientCreate =
+          (client) => client
+            ..findProxy = (url) {
+              return 'PROXY $proxyUrl';
+            }
+            ..badCertificateCallback = (cert, host, post) => Platform.isAndroid;
     } else {
       httpClientAdapter = IOHttpClientAdapter();
     }

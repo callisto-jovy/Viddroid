@@ -32,7 +32,8 @@ abstract class FetchResponse {
 }
 
 class MovieFetchResponse extends FetchResponse {
-  MovieFetchResponse(super.title, super.url, super.apiName, super.type, super.data,
+  MovieFetchResponse(
+      super.title, super.url, super.apiName, super.type, super.data,
       {super.year,
       super.thumbnail,
       super.duration,

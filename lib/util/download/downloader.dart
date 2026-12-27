@@ -12,7 +12,8 @@ abstract class Downloader {
 }
 
 class Downloaders {
-  Downloader? getDownloader(final LinkResponse linkResponse, final String filePath) {
+  Downloader? getDownloader(
+      final LinkResponse linkResponse, final String filePath) {
     //Figure out the appropriate downloader. (This is very basic for now).
     if (linkResponse.url.endsWith('.m3u8')) {
       return HLSDownloader(linkResponse, filePath: filePath);

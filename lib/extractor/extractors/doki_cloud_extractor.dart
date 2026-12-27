@@ -10,16 +10,21 @@ import 'package:viddroid/util/extraction/sflix_util.dart';
 
 ///Credit partly to: https://github.com/recloudstream/cloudstream-extensions/blob/master/SflixProvider/src/main/kotlin/com/lagradost/SflixProvider.kt
 class DokiCloudExtractor extends Extractor {
-  DokiCloudExtractor() : super('DokiCloud', 'https://dokicloud.one', 'https://dokicloud.one');
+  DokiCloudExtractor()
+      : super('DokiCloud', 'https://dokicloud.one', 'https://dokicloud.one');
 
   @override
-  Stream<LinkResponse> extract(String url, {Map<String, String>? headers}) async* {
+  Stream<LinkResponse> extract(String url,
+      {Map<String, String>? headers}) async* {
     //link: https://dokicloud.one/embed-4/ECvh21Qkfdo0?z= --> /embed-4
     final int lastSlash = url.lastIndexOf('/');
-    final String baseIframeUrl = url.substring(url.lastIndexOf('/', lastSlash - 1), lastSlash);
-    final String baseIframeId = url.substring(url.lastIndexOf('/') + 1, url.lastIndexOf('?'));
+    final String baseIframeUrl =
+        url.substring(url.lastIndexOf('/', lastSlash - 1), lastSlash);
+    final String baseIframeId =
+        url.substring(url.lastIndexOf('/') + 1, url.lastIndexOf('?'));
 
-    final String apiUrl = '$mainUrl/ajax$baseIframeUrl/getSources?id=$baseIframeId';
+    final String apiUrl =
+        '$mainUrl/ajax$baseIframeUrl/getSources?id=$baseIframeId';
 
     final Response response = await simpleGet(apiUrl,
         headers: {
@@ -39,7 +44,8 @@ class DokiCloudExtractor extends Extractor {
     }
 
     final List<Subtitle> subtitles = decodedJson['tracks']
-        .map<Subtitle>((t) => Subtitle(t['label'] ?? 'Unknown', t['label'] ?? 'Unknown', t['file']))
+        .map<Subtitle>((t) => Subtitle(
+            t['label'] ?? 'Unknown', t['label'] ?? 'Unknown', t['file']))
         .toList();
 
     if (sources is String) {

@@ -10,15 +10,18 @@ import '../../constants.dart';
 import '../extractor.dart';
 
 class VidSrcExtractor extends Extractor {
-  VidSrcExtractor() : super('VidSrc', 'https://v2.vidsrc.me', 'https://v2.vidsrc.me/embed');
+  VidSrcExtractor()
+      : super('VidSrc', 'https://v2.vidsrc.me', 'https://v2.vidsrc.me/embed');
 
   @override
-  Stream<LinkResponse> extract(String url, {Map<String, String>? headers}) async* {
+  Stream<LinkResponse> extract(String url,
+      {Map<String, String>? headers}) async* {
     final Response urlResponse = await simpleGet(url, headers: headers);
     final Document document0 = parse(urlResponse.data);
 
     final List<String> servers = [];
-    final String? playerUrl = document0.querySelector('#player_iframe')?.attributes['src'];
+    final String? playerUrl =
+        document0.querySelector('#player_iframe')?.attributes['src'];
     if (playerUrl == null) {
       return;
     }
@@ -37,10 +40,12 @@ class VidSrcExtractor extends Extractor {
     }
 
     for (final String server in servers) {
-      final String fixedLink = server.replaceAll('https://vidsrc.xyz/', 'https://embedsito.com/');
+      final String fixedLink =
+          server.replaceAll('https://vidsrc.xyz/', 'https://embedsito.com/');
 
       if (fixedLink.contains('/prorcp')) {
-        final Response srcResp = await simpleGet(server, headers: {'referer': mainUrl});
+        final Response srcResp =
+            await simpleGet(server, headers: {'referer': mainUrl});
         final String respBody = srcResp.data;
 
         final RegExp m3u8Regex = RegExp(r'((https:|http:)//.*\.m3u8)');
@@ -49,15 +54,19 @@ class VidSrcExtractor extends Extractor {
 
         final RegExp passRegex = RegExp(r"""['"](.*set_pass[^"']*)""");
 
-        final String? pass =
-            passRegex.firstMatch(respBody)?.group(1)?.replaceAll("^//", 'https://');
+        final String? pass = passRegex
+            .firstMatch(respBody)
+            ?.group(1)
+            ?.replaceAll("^//", 'https://');
 
         if (pass != null && srcm3u8 != null) {
-          yield LinkResponse(srcm3u8, 'https://vidsrc.stream/', pass, MediaQuality.unknown,
+          yield LinkResponse(
+              srcm3u8, 'https://vidsrc.stream/', pass, MediaQuality.unknown,
               title: name, header: {'TE': 'trailers'});
         }
       } else {
-        final Extractor? extractor = Extractors().findExtractor(server.extractMainUrl);
+        final Extractor? extractor =
+            Extractors().findExtractor(server.extractMainUrl);
         if (extractor != null) {
           yield* extractor.extract(server);
         }

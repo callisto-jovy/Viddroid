@@ -19,7 +19,8 @@ class Aniflix extends SiteProvider {
     //https://www.aniflix.cc/api/show/search (API)
     //Post api with param search = query
 
-    final Response response = await simplePost('https://www.aniflix.cc/api/show/search',
+    final Response response = await simplePost(
+        'https://www.aniflix.cc/api/show/search',
         jsonEncode({'search': query}), //Dio does not add quotation marks
         headers: {
           'content-type': 'application/json;charset=utf-8',
@@ -34,7 +35,8 @@ class Aniflix extends SiteProvider {
       final String? thumbnailRelative = jsonObject['cover_portrait'];
       //Description available
 
-      final String thumbnail = 'https://www.aniflix.cc/storage/$thumbnailRelative';
+      final String thumbnail =
+          'https://www.aniflix.cc/storage/$thumbnailRelative';
       final bool isMovie = title.contains('(Movie)');
 
       if (isMovie) {
@@ -57,9 +59,11 @@ class Aniflix extends SiteProvider {
     final String? description = jsonObject['description'];
 
     final String? backgroundRelative = jsonObject['cover_landscape'];
-    final String background = 'https://www.aniflix.cc/storage/$backgroundRelative';
+    final String background =
+        'https://www.aniflix.cc/storage/$backgroundRelative';
     final String? thumbnailRelative = jsonObject['cover_portrait'];
-    final String thumbnail = 'https://www.aniflix.cc/storage/$thumbnailRelative';
+    final String thumbnail =
+        'https://www.aniflix.cc/storage/$thumbnailRelative';
 
     //There are only tv-shows with aniflix...
     final List<Episode> episodes = [];
@@ -101,7 +105,8 @@ class Aniflix extends SiteProvider {
         if (streamUrl == null) {
           continue;
         }
-        final Extractor? extractor = Extractors().findExtractor(streamUrl.extractMainUrl);
+        final Extractor? extractor =
+            Extractors().findExtractor(streamUrl.extractMainUrl);
         if (extractor == null) {
           continue;
         }

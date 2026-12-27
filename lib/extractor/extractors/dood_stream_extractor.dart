@@ -21,9 +21,10 @@ class DoodStreamExtractor extends Extractor {
         ]);
 
   @override
-  Stream<LinkResponse> extract(String url, {Map<String, String>? headers}) async* {
-    final Response response =
-        await advancedGet(url, interceptor: CloudFlareInterceptor(), headers: headers);
+  Stream<LinkResponse> extract(String url,
+      {Map<String, String>? headers}) async* {
+    final Response response = await advancedGet(url,
+        interceptor: CloudFlareInterceptor(), headers: headers);
 
     final String body = response.data;
 
@@ -31,7 +32,8 @@ class DoodStreamExtractor extends Extractor {
     final String? md5 = md5Regex.stringMatch(body);
 
     if (md5 != null) {
-      final Response md5Resp = await simpleGet('$mainUrl$md5', headers: {'referer': url});
+      final Response md5Resp =
+          await simpleGet('$mainUrl$md5', headers: {'referer': url});
       final String mediaUrl =
           '${md5Resp.data}zUEJeL3mUN?token=${md5.substring(md5.lastIndexOf('/'))}';
       //TODO: Media quality

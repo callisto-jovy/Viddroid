@@ -7,13 +7,17 @@ import 'package:viddroid/util/extraction/js_packer.dart';
 
 class MixDropExtractor extends Extractor {
   MixDropExtractor()
-      : super('MixDrop', 'https://mixdrop.co', 'https://mixdrop.co',
-            altUrls: ['https://mixdrop.bz', 'https://mixdrop.ch', 'https://mixdrop.to']);
+      : super('MixDrop', 'https://mixdrop.co', 'https://mixdrop.co', altUrls: [
+          'https://mixdrop.bz',
+          'https://mixdrop.ch',
+          'https://mixdrop.to'
+        ]);
 
   final srcRegex = RegExp(r"""wurl.*?=.*?"(.*?)";""");
 
   @override
-  Stream<LinkResponse> extract(String url, {Map<String, String>? headers}) async* {
+  Stream<LinkResponse> extract(String url,
+      {Map<String, String>? headers}) async* {
     final Response response = await simpleGet(url, headers: headers);
 
     final String packedBody = response.data;

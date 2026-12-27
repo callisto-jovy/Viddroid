@@ -19,13 +19,15 @@ class Goku extends SiteProvider {
 
   @override
   Future<List<SearchResponse>> search(final String query) async {
-    final Response response = await simpleGet('$mainUrl/ajax/movie/search?keyword=$query');
+    final Response response =
+        await simpleGet('$mainUrl/ajax/movie/search?keyword=$query');
     final Document document = parse(response.data);
 
     final List<Element> items = document.querySelectorAll('.item');
     return items.map((e) {
-      final String href = e.querySelector('div.is-watch > a')?.attributes['href'] ??
-          'null'; //TODO: Fix the missing attribute
+      final String href =
+          e.querySelector('div.is-watch > a')?.attributes['href'] ??
+              'null'; //TODO: Fix the missing attribute
 
       final String title = e.querySelector('h3.movie-name')?.text ?? 'N/A';
 
@@ -48,21 +50,25 @@ class Goku extends SiteProvider {
     final Response response = await simpleGet('$mainUrl/$url');
     final Document document = parse(response.data);
 
-    final String? backgroundUrl = document.querySelector('img.is-cover')?.attributes['src'];
+    final String? backgroundUrl =
+        document.querySelector('img.is-cover')?.attributes['src'];
 
-    final Element? thumbnailElement = document.querySelector('.movie-thumbnail > img');
+    final Element? thumbnailElement =
+        document.querySelector('.movie-thumbnail > img');
 
     final RegExp dataIdRegex = RegExp(r"(?<=.+id: ')[^']+");
 
-    final String dataId =
-        dataIdRegex.stringMatch(response.data) ?? url.substring(url.lastIndexOf('-') + 1);
+    final String dataId = dataIdRegex.stringMatch(response.data) ??
+        url.substring(url.lastIndexOf('-') + 1);
 
     // Meta-data
     final String? thumbnail = thumbnailElement?.attributes['src'];
     final String title = thumbnailElement?.attributes['alt'] ?? 'N/A';
 
-    final String? duration = document.querySelector('.fs-item > .duration')?.text;
-    final String? year = document.querySelector('elements .col-xl-5 .row-line')?.text;
+    final String? duration =
+        document.querySelector('.fs-item > .duration')?.text;
+    final String? year =
+        document.querySelector('elements .col-xl-5 .row-line')?.text;
 
     final String? description =
         document.querySelector('.dropdown-text > .dropdown-text')?.text.trim();
@@ -77,22 +83,24 @@ class Goku extends SiteProvider {
           backgroundImage: backgroundUrl,
           description: description);
     } else {
-      final Response apiSeasons = await simpleGet('$mainUrl/ajax/movie/seasons/$dataId');
+      final Response apiSeasons =
+          await simpleGet('$mainUrl/ajax/movie/seasons/$dataId');
       final Document seasonsDocument = parse(apiSeasons.data);
 
-      List<Element> seasonElements =
-          seasonsDocument.querySelectorAll('div.dropdown-menu.dropdown-primary > a');
+      List<Element> seasonElements = seasonsDocument
+          .querySelectorAll('div.dropdown-menu.dropdown-primary > a');
 
       if (seasonElements.isEmpty) {
-        seasonElements = seasonsDocument.querySelectorAll('div.dropdown-menu > a.dropdown-item');
+        seasonElements = seasonsDocument
+            .querySelectorAll('div.dropdown-menu > a.dropdown-item');
       }
 
       final List<Episode> episodes = [];
 
       for (int i = 0; i < seasonElements.length; i++) {
         final Element value = seasonElements[i];
-        final String? seasonId = value
-            .attributes['data-id']; //Data-id has to be given. If not, the seasons would be invalid
+        final String? seasonId = value.attributes[
+            'data-id']; //Data-id has to be given. If not, the seasons would be invalid
         if (seasonId == null) {
           continue;
         }
@@ -101,7 +109,8 @@ class Goku extends SiteProvider {
             await simpleGet('$mainUrl/ajax/movie/season/episodes/$seasonId');
         final Document episodesDocument = parse(apiEpisodes.data);
 
-        List<Element> episodeElements = episodesDocument.querySelectorAll('div.item > a');
+        List<Element> episodeElements =
+            episodesDocument.querySelectorAll('div.item > a');
 
         episodeElements.asMap().forEach((index, value) {
           final String title = value.attributes['title'] ?? value.text;
@@ -150,7 +159,8 @@ class Goku extends SiteProvider {
       final String? link = json['data']['link'];
 
       if (link != null) {
-        final Extractor? extractor = Extractors().findExtractor(link.extractMainUrl);
+        final Extractor? extractor =
+            Extractors().findExtractor(link.extractMainUrl);
         if (extractor != null) {
           yield* extractor.extract(link);
         }
