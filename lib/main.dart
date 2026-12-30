@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:viddroid/android_tv/main_view_android.dart';
 import 'package:viddroid/constants.dart';
+import 'package:viddroid/scripting/scripts.dart';
 import 'package:viddroid/theme.dart';
 import 'package:viddroid/util/setting/settings.dart';
 import 'package:viddroid/util/watchable/watchables.dart';
@@ -15,6 +18,8 @@ void main() async {
   MediaKit.ensureInitialized();
   await Settings().init();
   await Watchables().init();
+  // Not awaited, the app must start no matter what the scripts do.
+  unawaited(Scripts().load());
 
   /// Local notifier does not work for the web, obviously
   await localNotifier.setup(

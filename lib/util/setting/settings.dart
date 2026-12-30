@@ -63,7 +63,15 @@ class Settings {
   /// Special case for all selected providers:
 
   Future<void> saveSelectedProviders(final List<SiteProvider> providers) async {
-    saveSetting(selectedProviders, providers.map((e) => e.name).toList());
+    // Providers from scripts may not be loaded (yet), keep them selected.
+    final Set<String> available =
+        Providers().siteProviders.map((e) => e.name).toSet();
+    final Iterable<String> unavailable =
+        ((get(selectedProviders) as List<dynamic>?) ?? const [])
+            .whereType<String>()
+            .where((e) => !available.contains(e));
+    saveSetting(
+        selectedProviders, [...providers.map((e) => e.name), ...unavailable]);
   }
 
   Future<List<SiteProvider>> getSelectedProviders() async {

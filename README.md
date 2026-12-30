@@ -2,9 +2,8 @@
 
 Viddroid is a desktop application, which allows to stream, download and bookmark tv-shows, movies, and anime.
 
-By itself, Viddroid includes some streaming providers. However, it is planned to construct a custom scripting-language,
-which would enable users to include custom providers. But, before this enhancement, the app has to be in a stable and
-semi-finished state.
+By itself, Viddroid includes some streaming providers. More can be added with
+[custom scripts](docs/scripting.md), which are written in Dart.
 
 As this project could get pretty big, help is always appreciated.
 
@@ -52,6 +51,7 @@ to [media_kit](https://github.com/alexmercerind/media_kit)! Further, Viddroid su
 - [x] Subtitles
 - [ ] Interactive UI
 - [ ] Media bookmarking
-- [ ] Custom Providers (implemented through a custom scripting-language) / Detach the providers from the codebase
+- [x] Custom providers and extractors, [written in Dart](docs/scripting.md)
+- [ ] Detach the providers from the codebase
   and turn them into extensions (e.g. [Cloudstream](https://github.com/recloudstream/cloudstream))
 - [ ] Translations

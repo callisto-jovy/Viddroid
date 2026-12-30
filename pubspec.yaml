@@ -69,6 +69,9 @@ dependencies:
   pointycastle: any
   cookie_jar: any
   jovial_misc_pc: ^0.9.1
+  dart_eval: ^1.0.2 # Compiles and runs custom scripts, see docs/scripting.md
+  analyzer: any # Checks the imports of scripts, the version is up to dart_eval.
+  path_provider: ^2.1.7 # Finds the folder for custom scripts
 
 
 dev_dependencies:
@@ -97,6 +100,12 @@ flutter:
 
   assets:
     - images/ep-no-thumb.jpg
+    # Compiled together with custom scripts, see scriptApiFiles.
+    - lib/scripting/api.dart
+    - lib/scripting/codec.dart
+    - lib/provider/provider.dart
+    - lib/extractor/extractor.dart
+    - lib/util/capsules/
 
 #  fonts:
 #    - family: Bebas Neue
