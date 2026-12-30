@@ -15,29 +15,50 @@ class SearchView extends StatefulWidget {
   State<SearchView> createState() => _SearchViewState();
 }
 
+const EdgeInsets _contentPadding = EdgeInsets.fromLTRB(24, 8, 24, 32);
+
+const SliverGridDelegate _posterGrid = SliverGridDelegateWithMaxCrossAxisExtent(
+  maxCrossAxisExtent: 190,
+  childAspectRatio: 2 / 3,
+  crossAxisSpacing: 16,
+  mainAxisSpacing: 16,
+);
+
 class _SearchViewState extends State<SearchView> with SearchState {
   final List<TvType> _selectedTypes = [TvType.movie, TvType.tv];
 
+  static const Map<TvType, String> _typeLabels = {
+    TvType.movie: 'Movies',
+    TvType.tv: 'TV shows',
+    TvType.anime: 'Anime',
+  };
+
   Widget _buildTypeChips() {
-    return Row(
-      children: [
-        for (final TvType type in TvType.values)
-          Flexible(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: FilterChip(
-                label: Text(type.name),
-                selected: _selectedTypes.contains(type),
-                onSelected: (selected) => setState(() {
-                  selected
-                      ? _selectedTypes.add(type)
-                      : _selectedTypes.remove(type);
-                }),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final TvType type in TvType.values)
+            FilterChip(
+              label: Text(_typeLabels[type]!),
+              labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: _selectedTypes.contains(type)
+                    ? Colors.black
+                    : Theme.of(context).colorScheme.onSurface,
               ),
+              selected: _selectedTypes.contains(type),
+              onSelected: (selected) => setState(() {
+                selected
+                    ? _selectedTypes.add(type)
+                    : _selectedTypes.remove(type);
+              }),
             ),
-          ),
-        //TODO: More options
-      ],
+          //TODO: More options
+        ],
+      ),
     );
   }
 
@@ -56,28 +77,20 @@ class _SearchViewState extends State<SearchView> with SearchState {
       String provider, List<SearchResponse> responses) {
     return SliverStickyHeader(
       header: Container(
-        padding: const EdgeInsets.all(10),
+        color: Theme.of(context).scaffoldBackgroundColor,
+        padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
         alignment: Alignment.centerLeft,
-        margin: const EdgeInsets.only(left: 10),
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: Theme.of(context).colorScheme.secondaryContainer),
         child: Text(
           provider,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
       ),
       sliver: SliverPadding(
-        padding: const EdgeInsets.all(20),
+        padding: _contentPadding,
         sliver: SliverGrid(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            crossAxisSpacing: 30,
-            mainAxisSpacing: 30,
-          ),
+          gridDelegate: _posterGrid,
           delegate: SliverChildBuilderDelegate(
-            (context, index) =>
-                GridTile(child: SearchResponseCard(responses[index])),
+            (context, index) => SearchResponseCard(responses[index]),
             childCount: responses.length,
           ),
         ),
@@ -86,20 +99,32 @@ class _SearchViewState extends State<SearchView> with SearchState {
   }
 
   Widget _buildShimmerPlaceholder() {
+    final ColorScheme colors = Theme.of(context).colorScheme;
     return Shimmer.fromColors(
-      baseColor: Colors.black12,
-      highlightColor: Colors.grey.shade800,
-      period: const Duration(milliseconds: 2500),
+      baseColor: colors.surfaceContainerHigh,
+      highlightColor: colors.surfaceContainerHighest,
       child: GridView.builder(
-        padding: const EdgeInsets.all(20),
-        itemCount: 8,
-        //It is not possible to show more 8 items
+        padding: _contentPadding,
+        itemCount: 24,
         physics: const NeverScrollableScrollPhysics(),
         itemBuilder: (context, i) => const Card(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
+        gridDelegate: _posterGrid,
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (results.isNotEmpty) return _buildResults();
+    if (searching) return _buildShimmerPlaceholder();
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(
+          emptyMessage,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              fontSize: 16,
+              color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ),
     );
@@ -112,16 +137,19 @@ class _SearchViewState extends State<SearchView> with SearchState {
         title: const Text('Search'),
       ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextSearchField(
-            controller: searchController,
-            onSubmitted: (text) => search(text, _selectedTypes),
-            formFieldKey: formFieldKey,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+            child: TextSearchField(
+              controller: searchController,
+              onSubmitted: (text) => search(text, _selectedTypes),
+              formFieldKey: formFieldKey,
+            ),
           ),
           _buildTypeChips(),
           Expanded(
-            child:
-                results.isEmpty ? _buildShimmerPlaceholder() : _buildResults(),
+            child: _buildBody(),
           ),
         ],
       ),

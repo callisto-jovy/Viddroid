@@ -32,24 +32,31 @@ class SettingsSection extends StatelessWidget {
             left: 16,
             right: 16,
           ),
-      child: Column(
-        children: [
-          Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: 18,
-                bottom: textScaler.scale(5),
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    bottom: textScaler.scale(14),
+                  ),
+                  child: DefaultTextStyle.merge(
+                      style: const TextStyle(
+                          fontSize: 24, fontWeight: FontWeight.w700),
+                      child: title)),
+              // TODO: Remove scrolling in the card itself, make the card expand and scrollable
+              Flexible(
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: buildTileList(),
+                ),
               ),
-              child: title),
-          // TODO: Remove scrolling in the card itself, make the card expand and scrollable
-          Flexible(
-            child: Card(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-              elevation: 2,
-              child: buildTileList(),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

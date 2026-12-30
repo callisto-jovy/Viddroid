@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/android_tv/tv_card.dart';
 import 'package:viddroid/android_tv/watchable_view_android.dart';
@@ -8,6 +7,8 @@ import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/util/capsules/media.dart';
 import 'package:viddroid/util/capsules/search.dart';
 import 'package:viddroid/util/extensions/iterable_extension.dart';
+import 'package:viddroid/widgets/cards/media_card.dart';
+import 'package:viddroid/widgets/cards/poster.dart';
 import 'package:viddroid/widgets/search_state.dart';
 import 'package:viddroid/widgets/snackbars.dart';
 import 'package:viddroid/widgets/text_search_field_widget.dart';
@@ -43,29 +44,10 @@ class _AndroidSearchViewState extends State<AndroidSearchView>
   Widget _buildCard(SearchResponse response, {required bool autofocus}) {
     return SizedBox(
       width: 150,
-      child: TvCard(
+      child: MediaCard(
         autofocus: autofocus,
         onPressed: () => _open(response),
-        child: Column(
-          children: [
-            Expanded(
-              child: response.thumbnail == null
-                  ? const Icon(Icons.question_mark_rounded)
-                  : CachedNetworkImage(
-                      imageUrl: response.thumbnail!,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      errorWidget: (context, url, error) =>
-                          const Icon(Icons.error),
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(response.title,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
+        child: TitledPoster(url: response.thumbnail, title: response.title),
       ),
     );
   }
@@ -73,11 +55,8 @@ class _AndroidSearchViewState extends State<AndroidSearchView>
   Widget _buildResults() {
     if (results.isEmpty) {
       return Center(
-        child: searching
-            ? const CircularProgressIndicator()
-            : Text(formFieldKey.currentState?.value?.isNotEmpty ?? false
-                ? 'No results.'
-                : 'Search for movies, shows and anime.'),
+        child:
+            searching ? const CircularProgressIndicator() : Text(emptyMessage),
       );
     }
 
@@ -108,8 +87,7 @@ class _AndroidSearchViewState extends State<AndroidSearchView>
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  tvPadding - 10, 16, tvPadding - 10, 0),
+              padding: const EdgeInsets.fromLTRB(tvPadding, 24, tvPadding, 8),
               child: TextSearchField(
                 controller: searchController,
                 onSubmitted: (text) => search(text, TvType.values),

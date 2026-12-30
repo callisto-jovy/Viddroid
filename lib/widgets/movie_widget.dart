@@ -9,10 +9,10 @@ class MovieWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
+    return FilledButton.icon(
       onPressed: () => VideoPlayer.open(
           context, _fetchResponse, _fetchResponse.toLoadRequest()),
-      icon: const Icon(Icons.play_arrow),
+      icon: const Icon(Icons.play_arrow_rounded),
       label: const Text('Play'),
     );
   }

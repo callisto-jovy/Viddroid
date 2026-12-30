@@ -80,19 +80,14 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile>
               enabled: widget.enabled,
               description: widget.description,
               titleContent: _buildTileContent(context, additionalInfo)),
-          TextFormField(
-            enabled: widget.enabled,
-            initialValue: widget.initialValue,
-            onFieldSubmitted: widget.onSubmitted,
-            decoration: InputDecoration(
-                border: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                hintText: widget.formFieldHint,
-                contentPadding: const EdgeInsets.only(
-                    left: 18, bottom: 11, top: 11, right: 15)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(54, 0, 18, 18),
+            child: TextFormField(
+              enabled: widget.enabled,
+              initialValue: widget.initialValue,
+              onFieldSubmitted: widget.onSubmitted,
+              decoration: InputDecoration(hintText: widget.formFieldHint),
+            ),
           ),
         ],
       );
@@ -157,7 +152,8 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile>
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: 12.0),
                 child: IconTheme.merge(
-                  data: const IconThemeData(),
+                  data: IconThemeData(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
                   child: widget.leading!,
                 ),
               ),
@@ -176,7 +172,11 @@ class _SimpleSettingsTileState extends State<SimpleSettingsTile>
                                 top: textScaler.scale(12.5),
                                 bottom: textScaler.scale(12.5),
                               ),
-                              child: widget.title),
+                              child: DefaultTextStyle.merge(
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w600),
+                                child: widget.title,
+                              )),
                         ),
                         _buildTrailing(context: context),
                       ],

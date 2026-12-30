@@ -17,6 +17,13 @@ mixin SearchState<T extends StatefulWidget> on State<T> {
   bool searching = false;
   StreamSubscription<List<SearchResponse>>? _subscription;
 
+  /// Set by the first finished search, there is nothing to report before that.
+  bool _searched = false;
+
+  String get emptyMessage => _searched
+      ? 'No results. Try another title or select more providers in the settings.'
+      : 'Search for movies, shows and anime.';
+
   @override
   void dispose() {
     _subscription?.cancel();
@@ -40,6 +47,7 @@ mixin SearchState<T extends StatefulWidget> on State<T> {
           onDone: () => setState(() {
             results = responses;
             searching = false;
+            _searched = true;
           }),
         );
   }

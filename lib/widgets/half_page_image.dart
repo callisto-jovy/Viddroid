@@ -1,8 +1,7 @@
-import 'dart:ui';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Backdrop which fades into the background, so text on top stays readable.
 class HalfPageImage extends StatelessWidget {
   final String tag;
   final String? imageURL;
@@ -11,33 +10,14 @@ class HalfPageImage extends StatelessWidget {
   const HalfPageImage(
       {super.key, required this.tag, required this.imageURL, this.headers});
 
-  Widget _buildImage(BuildContext context) {
-    return imageURL == null
-        ? Container(color: Theme.of(context).colorScheme.surface)
-        : CachedNetworkImage(
-            imageUrl: imageURL!,
-            httpHeaders: headers,
-            errorWidget: (context, url, error) =>
-                Container(color: Theme.of(context).colorScheme.surface),
-            progressIndicatorBuilder: (context, url, downloadProgress) =>
-                CircularProgressIndicator(value: downloadProgress.progress),
-            imageBuilder: (context, imageProvider) =>
-                _cachedImageBuilder(imageProvider),
-          );
-  }
-
-  Widget _cachedImageBuilder(ImageProvider imageProvider) {
-    return ClipRRect(
-      child: ImageFiltered(
-        imageFilter:
-            ImageFilter.blur(sigmaX: 5, sigmaY: 5, tileMode: TileMode.mirror),
-        child: ColorFiltered(
-          colorFilter: ColorFilter.mode(
-              Colors.black.withValues(alpha: 0.2), BlendMode.dstATop),
-          child: Image(
-            image: imageProvider,
-            fit: BoxFit.cover,
-          ),
+  Widget _buildFade(Color color, Alignment begin, Alignment end) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: begin,
+          end: end,
+          colors: [color, color.withValues(alpha: 0)],
+          stops: const [0.1, 1],
         ),
       ),
     );
@@ -45,13 +25,32 @@ class HalfPageImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.of(context).size;
+    final Color background = Theme.of(context).colorScheme.surface;
     return Hero(
       tag: tag,
-      child: SizedBox(
-        width: size.width,
-        height: size.height,
-        child: _buildImage(context),
+      child: SizedBox.expand(
+        child: imageURL == null || imageURL!.isEmpty
+            ? ColoredBox(color: background)
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: imageURL!,
+                    httpHeaders: headers,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    placeholder: (context, url) =>
+                        ColoredBox(color: background),
+                    errorWidget: (context, url, error) =>
+                        ColoredBox(color: background),
+                  ),
+                  ColoredBox(color: background.withValues(alpha: 0.35)),
+                  _buildFade(background, Alignment.bottomCenter,
+                      const Alignment(0, -0.8)),
+                  _buildFade(background, Alignment.centerLeft,
+                      const Alignment(0.8, 0)),
+                ],
+              ),
       ),
     );
   }

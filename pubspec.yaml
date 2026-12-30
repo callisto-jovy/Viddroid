@@ -36,7 +36,6 @@ dependencies:
   material_ui: ^1.14.0
   cupertino_icons: ^2.0.0
   #uuid: ^3.0.7 # Not used atm
-  awesome_snackbar_content: ^0.1.0 # UI enhancement
   file_picker: ^13.6.3 # Needed for desktop file-system-dialoges
   html: ^0.15.1 # HTML parser, similar to Jsoup
   cached_network_image: ^4.1.2 # Cached network images, very nice.

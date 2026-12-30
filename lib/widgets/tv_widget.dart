@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:viddroid/theme.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/views/video_player.dart';
 import 'package:viddroid/widgets/cards/episode_card.dart';
+import 'package:viddroid/widgets/cards/media_card.dart';
 
 class TvWidget extends StatefulWidget {
   final TvFetchResponse _fetchResponse;
@@ -41,14 +43,18 @@ class _TvWidgetState extends State<TvWidget> {
         episodeKey: '${episode.season}${episode.index}');
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.start,
-      children: [
-        DropdownButton<int>(
-          icon: const Icon(Icons.menu),
+  Widget _buildSeasonDropdown() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(cardRadius),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          icon: const Icon(Icons.expand_more),
+          borderRadius: BorderRadius.circular(cardRadius),
           items: List.generate(
               widget._fetchResponse.seasons,
               (index) =>
@@ -59,24 +65,33 @@ class _TvWidgetState extends State<TvWidget> {
           }),
           value: dropdownValue,
         ),
-        Expanded(
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSeasonDropdown(),
+        SizedBox(
+          height: 250,
           child: Scrollbar(
             controller: _scrollController,
-            child: ListView.builder(
-              shrinkWrap: true,
+            child: ListView.separated(
               controller: _scrollController,
+              padding: const EdgeInsets.fromLTRB(48, 16, 48, 32),
               itemCount: episodes.length,
               scrollDirection: Axis.horizontal,
-              itemBuilder: (context, index) {
-                return Container(
-                    padding: const EdgeInsets.all(10),
-                    child: InkWell(
-                        onTap: () => _displayVideoPlayer(episodes[index]),
-                        child: EpisodeCard(episodes[index])));
-              },
+              separatorBuilder: (context, index) => const SizedBox(width: 16),
+              itemBuilder: (context, index) => MediaCard(
+                onPressed: () => _displayVideoPlayer(episodes[index]),
+                child: EpisodeCard(episodes[index]),
+              ),
             ),
           ),
-        )
+        ),
       ],
     );
   }
