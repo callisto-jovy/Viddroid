@@ -19,7 +19,7 @@ void main() async {
   await Settings().init();
   await Watchables().init();
   // Not awaited, the app must start no matter what the scripts do.
-  unawaited(Scripts().load());
+  unawaited(Scripts().start());
 
   /// Local notifier does not work for the web, obviously
   await localNotifier.setup(

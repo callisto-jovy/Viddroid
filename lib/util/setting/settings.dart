@@ -21,6 +21,8 @@ class Settings {
   static const String proxy = 'custom_proxy';
   static const String seekSpeed = 'seek_duration';
   static const String wakelock = 'wakelock';
+  static const String scriptRepositories = 'script_repositories';
+  static const String updateScripts = 'update_scripts';
 
   late CollectionRef collectionRef;
 

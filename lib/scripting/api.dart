@@ -1,14 +1,15 @@
-// The library which custom scripts import, see docs/scripting.md.
+// The functions and classes of this app that scripts can use, see
+// docs/scripting.md. This code runs in the isolate of the scripts.
 //
-// It is compiled by dart_eval together with the script and runs in the
-// script's isolate, never in the app itself.
-import 'dart:convert';
+// The @Bind annotation works for functions as well, its declaration is outdated.
+// ignore_for_file: invalid_annotation_target
+import 'dart:async';
 
-import 'package:viddroid/extractor/extractor.dart';
-import 'package:viddroid/provider/provider.dart';
-import 'package:viddroid/scripting/codec.dart';
+import 'package:eval_annotation/eval_annotation.dart';
+import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html;
 import 'package:viddroid/util/capsules/link.dart';
-import 'package:viddroid/util/capsules/search.dart';
+import 'package:viddroid/util/capsules/media.dart';
 
 export 'package:viddroid/extractor/extractor.dart';
 export 'package:viddroid/provider/provider.dart';
@@ -18,6 +19,15 @@ export 'package:viddroid/util/capsules/media.dart';
 export 'package:viddroid/util/capsules/search.dart';
 export 'package:viddroid/util/capsules/subtitle.dart';
 
+/// Asks the app's isolate to do something. Found in the [Zone] of the call, so
+/// that the app knows on whose behalf it acts.
+typedef AppRequest = Future<Object?> Function(
+    String method, List<Object?> args);
+
+Future<Object?> _request(String method, List<Object?> args) =>
+    (Zone.current[AppRequest] as AppRequest)(method, args);
+
+@Bind()
 class HttpResponse {
   final int statusCode;
 
@@ -32,135 +42,59 @@ class HttpResponse {
 }
 
 /// Throws if the server does not answer with a 2xx status.
-Future<HttpResponse> httpGet(String url, {Map<String, String>? headers}) =>
-    _http('GET', url, null, headers);
+@Bind()
+Future<HttpResponse> httpGet(String url,
+        {Map<String, String>? headers}) async =>
+    await _request('http', ['GET', url, null, headers]) as HttpResponse;
 
 /// A [Map] as [body] is sent as JSON, or as a form if the content-type header
 /// is `application/x-www-form-urlencoded`.
+@Bind()
 Future<HttpResponse> httpPost(String url, Object? body,
-        {Map<String, String>? headers}) =>
-    _http('POST', url, body, headers);
-
-Future<HttpResponse> _http(String method, String url, Object? body,
-    Map<String, String>? headers) async {
-  final dynamic json = await _request('http', [method, url, body, headers]);
-  return HttpResponse(json['statusCode'] as int, json['url'] as String,
-      json['body'] as String, Map<String, String>.from(json['headers'] as Map));
-}
+        {Map<String, String>? headers}) async =>
+    await _request('http', ['POST', url, body, headers]) as HttpResponse;
 
 /// Hands [url] to the extractor (built-in or script) for its host.
 /// Returns an empty list if there is none.
+@Bind()
 Future<List<LinkResponse>> extractLinks(String url,
-    {Map<String, String>? headers}) async {
-  final dynamic json = await _request('extract', [url, headers]);
-  return [for (final dynamic link in json as List) decodeLinkResponse(link)];
-}
+        {Map<String, String>? headers}) async =>
+    await _request('extract', [url, headers]) as List<LinkResponse>;
+
+/// The quality for a height such as '720', as scripts cannot use the values of
+/// an enum.
+@Bind()
+MediaQuality parseQuality(String? height) =>
+    MediaQualityExtension.fromString(height);
 
 /// Parses a HTML document or fragment and returns its root element.
-Element parseHtml(String html) => Element._(_html('parse', html, null)!);
+@Bind()
+HtmlElement parseHtml(String text) =>
+    HtmlElement._(html.parse(text).documentElement!);
 
 /// The part of package:html's Element that scripts can use.
-class Element {
-  final Object _node;
+@Bind()
+class HtmlElement {
+  final dom.Element _node;
 
-  Element._(this._node);
+  HtmlElement._(this._node);
 
-  Element? querySelector(String selector) {
-    final Object? node = _html('querySelector', _node, selector);
-    return node == null ? null : Element._(node);
+  HtmlElement? querySelector(String selector) {
+    final dom.Element? node = _node.querySelector(selector);
+    return node == null ? null : HtmlElement._(node);
   }
 
-  List<Element> querySelectorAll(String selector) => [
-        for (final Object node
-            in _html('querySelectorAll', _node, selector) as List)
-          Element._(node)
-      ];
+  List<HtmlElement> querySelectorAll(String selector) =>
+      _node.querySelectorAll(selector).map(HtmlElement._).toList();
 
-  List<Element> get children => [
-        for (final Object node in _html('children', _node, null) as List)
-          Element._(node)
-      ];
+  List<HtmlElement> get children => _node.children.map(HtmlElement._).toList();
 
   Map<String, String> get attributes =>
-      Map<String, String>.from(_html('attributes', _node, null) as Map);
+      _node.attributes.map((key, value) => MapEntry(key.toString(), value));
 
-  String get text => _html('text', _node, null) as String;
+  String get text => _node.text;
 
-  String get innerHtml => _html('innerHtml', _node, null) as String;
+  String get innerHtml => _node.innerHtml;
 
-  String get outerHtml => _html('outerHtml', _node, null) as String;
-}
-
-/// Everything below connects the script with the app and is not meant for
-/// scripts. A script which calls it can only break itself.
-
-late Function _requestHost;
-late Function _htmlHost;
-
-void connectHost(Function request, Function html) {
-  _requestHost = request;
-  _htmlHost = html;
-}
-
-Future<dynamic> _request(String method, List<Object?> args) async =>
-    jsonDecode(await _requestHost(method, jsonEncode(args)) as String);
-
-Object? _html(String operation, Object node, String? selector) =>
-    _htmlHost(operation, node, selector);
-
-/// Runs [method] of a [SiteProvider] or an [Extractor]. The arguments and
-/// every result are JSON.
-Stream<String> invokeScript(Object? script, String method, String args) async* {
-  final dynamic json = jsonDecode(args);
-  if (method == 'describe') {
-    yield jsonEncode(_describe(script));
-  } else if (method == 'search') {
-    final SiteProvider provider = script as SiteProvider;
-    final List<SearchResponse> responses =
-        await provider.search(json[0] as String);
-    yield jsonEncode([
-      for (final SearchResponse response in responses)
-        encodeSearchResponse(response)
-    ]);
-  } else if (method == 'fetch') {
-    final SiteProvider provider = script as SiteProvider;
-    yield jsonEncode(encodeFetchResponse(await provider
-        .fetch(decodeSearchResponse(json[0] as Map, provider.name))));
-  } else if (method == 'load') {
-    final SiteProvider provider = script as SiteProvider;
-    await for (final LinkResponse link
-        in provider.load(decodeLoadRequest(json[0] as Map, provider.name))) {
-      yield jsonEncode(encodeLinkResponse(link));
-    }
-  } else if (method == 'extract') {
-    final Extractor extractor = script as Extractor;
-    await for (final LinkResponse link in extractor.extract(json[0] as String,
-        headers: json[1] == null
-            ? null
-            : Map<String, String>.from(json[1] as Map))) {
-      yield jsonEncode(encodeLinkResponse(link));
-    }
-  }
-}
-
-Map<String, dynamic> _describe(Object? script) {
-  if (script is SiteProvider) {
-    return {
-      'kind': 'provider',
-      'name': script.name,
-      'mainUrl': script.mainUrl,
-      'types': [for (final type in script.types) type.name],
-      'language': script.language,
-    };
-  }
-  if (script is Extractor) {
-    return {
-      'kind': 'extractor',
-      'name': script.name,
-      'mainUrl': script.mainUrl,
-      'url': script.url,
-      'altUrls': script.altUrls,
-    };
-  }
-  throw ArgumentError('create() must return a SiteProvider or an Extractor');
+  String get outerHtml => _node.outerHtml;
 }

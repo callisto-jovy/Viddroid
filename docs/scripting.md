@@ -19,6 +19,23 @@ to be rebuilt.
 4. Select new providers under *Settings → Selected providers*. Extractors are
    used without being selected.
 
+## Importing from a git repository
+
+Enter the address of a repository under *Import from a git repository*, e.g.
+`https://github.com/<user>/<repository>`. Select an imported repository to
+remove it.
+
+- The repository must be public and reachable with `https`.
+- The app takes the newest commit of the default branch, and from it the `.dart`
+  files of the folder `scripts`, or of the top level if there is no such folder.
+  Subfolders and links are ignored, as are files with names other than letters,
+  digits, spaces, `.`, `_` and `-`.
+- *Update repositories* looks for a new commit. It replaces all files of the
+  repository, including your own changes to them.
+- *Update on every start* does so each time the app starts, for all repositories.
+  The app does not wait for it, and keeps the old version if it fails. It is off
+  by default, as it runs new code that nobody on your side has looked at.
+
 ## Writing a script
 
 One file defines one provider or one extractor. It imports the API and has a
@@ -36,7 +53,7 @@ class MyProvider extends SiteProvider {
   Future<List<SearchResponse>> search(String query) async {
     final HttpResponse response = await httpGet('$mainUrl/search?q=$query');
     return [
-      for (final Element link in parseHtml(response.body).querySelectorAll('a.movie'))
+      for (final HtmlElement link in parseHtml(response.body).querySelectorAll('a.movie'))
         MovieSearchResponse(link.text, link.attributes['href']!, name)
     ];
   }
@@ -72,7 +89,8 @@ an IDE completes and checks scripts like any other file.
 - Episodes and seasons start at 0. `load` gets a `TvLoadRequest` with `season`
   and `episode` for an episode, and a `MovieLoadRequest` otherwise.
 - The name must be unique. The app always files results under the provider's own
-  name, whatever `apiName` they have.
+  name, whatever `apiName` they have. Use `name` for the `apiName`, as `fetch` fails
+  with another one.
 
 ### Extractor
 
@@ -88,9 +106,10 @@ of their `mainUrl`s is rejected.
 | `httpGet(url, {headers})`          | Returns `statusCode`, `body`, `headers` and the `url` after redirects    |
 | `httpPost(url, body, {headers})`   | The same. A map is sent as JSON, or as a form if `content-type` says so  |
 | `extractLinks(url, {headers})`     | Asks the matching extractor, returns an empty list if there is none      |
-| `parseHtml(html)`                  | Returns the root `Element`                                               |
+| `parseHtml(html)`                  | Returns the root `HtmlElement`                                           |
+| `parseQuality(height)`             | Returns the `MediaQuality` for a text such as `'720'`                    |
 
-An `Element` has `querySelector`, `querySelectorAll`, `children`, `attributes`,
+An `HtmlElement` has `querySelector`, `querySelectorAll`, `children`, `attributes`,
 `text`, `innerHtml` and `outerHtml`. Requests use the app's proxy, user agent and
 cookies, and throw if the answer is not a 2xx status.
 
@@ -104,17 +123,47 @@ cookies, and throw if the answer is not a 2xx status.
   to use it. dart_eval supports most of the language, but its checks are weaker
   than those of the Dart analyzer, so some mistakes only show up when the script
   runs. See its [feature table](https://pub.dev/packages/dart_eval#language-feature-support-table).
-- **Time:** a script which computes for 30 seconds without a pause is stopped.
-  Waiting for a request does not count. It starts anew with the next call, so
-  do not rely on fields to keep a state.
+- **Maps of the app:** their type gets lost. To store `thumbnailHeaders`,
+  `headers` or `attributes` in a `Map<String, String>`, or to pass them to a
+  function of your own, add `.cast<String, String>()`. Reading them and passing
+  them to the API works without it.
+- **Enums of the app:** values such as `MediaQuality.p_720` work, but their
+  fields, such as `quality`, do not.
+- **Time:** all scripts share one isolate. If a script computes for 15 to 30
+  seconds without a pause, all of them are stopped and their unfinished calls
+  fail. They start anew with the next call, so do not rely on fields to keep a
+  state. A call also fails if there is no result for two minutes.
 - **Size:** responses are limited to 32 MB, and are always text.
+
+## Finding errors
+
+The reason why a script could not be loaded is shown in *Custom scripts*, with
+the line and column for most mistakes. Errors while a script runs are logged with
+the functions of the script that led to them, but dart_eval does not know the
+lines. Everything a script prints ends up in the log of the app, preceded by the
+name of the file.
 
 ## Security
 
-Each script runs in an isolate of its own, without any dart_eval permission. It
-cannot read files, start processes or use the code of the app. Only JSON is
-exchanged.
+The scripts run in an isolate of their own, without any dart_eval permission.
+They cannot read files, start processes or use the code of the app, apart from
+the API.
 
 A script **can** request any http(s) address, including those in your local
 network, and shares the cookies of the app. It also decides which links are
 played. Only install scripts you trust.
+
+## Changing the API
+
+What scripts can use is marked with `@Bind`, see `lib/scripting/api.dart`. The
+files `*.eval.dart` and `lib/eval_plugin.dart` are generated from it. After a
+change of an annotated class or function, run this in the root of the project:
+
+```bash
+(cd tool/bindgen && dart pub get) && dart tool/bindgen/bin/bind.dart
+```
+
+The generator is a package of its own, as dart_eval 1.0.2 does not find the
+annotations with the version of the analyzer that the app uses. Its version of
+dart_eval must be the same as the one in `pubspec.lock`. A new library also has
+to be added to `_apiExports` in `lib/scripting/script_worker.dart`.

@@ -5,18 +5,22 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localstore/localstore.dart';
+import 'package:logger/logger.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/constants.dart';
 import 'package:viddroid/extractor/extractor.dart';
 import 'package:viddroid/extractor/extractors.dart';
+import 'package:viddroid/main.dart';
 import 'package:viddroid/provider/provider.dart';
 import 'package:viddroid/provider/providers.dart';
-import 'package:viddroid/scripting/script_runner.dart';
+import 'package:viddroid/scripting/git_repository.dart';
+import 'package:viddroid/scripting/script_host.dart';
 import 'package:viddroid/scripting/scripts.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/util/capsules/link.dart';
 import 'package:viddroid/util/capsules/media.dart';
 import 'package:viddroid/util/capsules/search.dart';
+import 'package:viddroid/util/extensions/string_extension.dart';
 import 'package:viddroid/util/setting/settings.dart';
 import 'package:viddroid/views/scripts_view.dart';
 
@@ -53,6 +57,39 @@ class _FakeCollection extends Fake implements CollectionRef {
   DocumentRef doc([String? id]) => _FakeDocument();
 }
 
+/// Serves the repository at [path] with git itself.
+class _GitAdapter implements HttpClientAdapter {
+  final String path;
+  final List<String> paths = [];
+  int lastResponseSize = 0;
+
+  _GitAdapter(this.path);
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    paths.add(options.uri.path);
+    final bool isHead = options.method == 'GET';
+    final Process git = await Process.start('git', [
+      'upload-pack',
+      '--stateless-rpc',
+      if (isHead) '--advertise-refs',
+      path
+    ]);
+    if (requestStream != null) await git.stdin.addStream(requestStream);
+    await git.stdin.close();
+    final List<int> output = [
+      if (isHead) ...latin1.encode('001e# service=git-upload-pack\n0000'),
+      for (final List<int> part in await git.stdout.toList()) ...part
+    ];
+    lastResponseSize = output.length;
+    return ResponseBody.fromBytes(output, 200);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 const String _import = "import 'package:viddroid/scripting/api.dart';";
 
 /// A provider script whose methods all have the given bodies.
@@ -65,7 +102,7 @@ class P extends SiteProvider {
   P() : super('$name', 'https://p.test', [TvType.tv, TvType.anime], 'de');
   Future<List<SearchResponse>> search(String query) async { $search }
   Future<FetchResponse> fetch(SearchResponse r) async => TvFetchResponse(
-      r.title, r.url, 'Somebody else', TvType.tv, 'data', seasons: 2,
+      r.title, r.url, r.title == 'impostor' ? 'Somebody else' : name, TvType.tv, 'data', seasons: 2,
       year: '1999', thumbnailHeaders: r.thumbnailHeaders?.cast<String, String>(),
       episodes: [Episode('E', 3, 1, null, 'episode-data')]);
   Stream<LinkResponse> load(LoadRequest r) async* { $load }
@@ -171,7 +208,7 @@ Extractor create() => E();
 class E extends Extractor {
   E() : super('E', 'https://e.org', 'https://e.org/x', altUrls: ['https://e.test']);
   Stream<LinkResponse> extract(String url, {Map<String, String>? headers}) async* {
-    yield LinkResponse(url, headers!['h']!, name, MediaQualityExtension.fromString('1080'));
+    yield LinkResponse(url, headers!['h']!, name, parseQuality('1080'));
   }
 }
 ''',
@@ -322,24 +359,36 @@ class E extends Extractor {
       (tester) async {
     await tester.runAsync(() =>
         loadScripts({'a.dart': 'broken', 'b.dart': _provider('My provider')}));
-    await tester.pumpWidget(const MaterialApp(home: ScriptsView()));
+    // The app itself lets the D-pad leave text fields.
+    await tester.pumpWidget(const MyApp());
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(MaterialPageRoute<void>(builder: (_) => const ScriptsView()));
     await tester.pumpAndSettle();
     expect(find.text('provider from b.dart'), findsOneWidget);
     expect(find.textContaining('Parsing error'), findsOneWidget);
 
     final Set<String> focused = {};
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 7; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pumpAndSettle();
       final Finder tile = find.ancestor(
           of: find
               .byWidget(FocusManager.instance.primaryFocus!.context!.widget),
           matching: find.byType(ListTile));
-      focused
-          .add(((tester.widget(tile.first) as ListTile).title! as Text).data!);
+      // The back button is not in a tile.
+      if (tile.evaluate().isEmpty) continue;
+      final Widget title = tester.widget<ListTile>(tile.first).title!;
+      focused.add(title is Text ? title.data! : 'Url');
     }
-    expect(
-        focused, {'Scripts folder', 'Reload scripts', 'a.dart', 'My provider'});
+    expect(focused, {
+      'Scripts folder',
+      'Reload scripts',
+      'Url',
+      'Update on every start',
+      'a.dart',
+      'My provider'
+    });
     // The isolates have to end outside of the fake clock.
     await tester.runAsync(() async {
       folder.listSync().forEach((e) => e.deleteSync());
@@ -347,42 +396,213 @@ class E extends Extractor {
     });
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  group('runaway scripts', () {
-    late Map<String, String> apiSources;
-    setUpAll(() => apiSources = {
-          for (final String file in scriptApiFiles)
-            file: File('lib/$file').readAsStringSync()
-        });
+  test('errors name the file, the position and the function', () async {
+    await loadScripts({
+      'a_type.dart': _provider('A', create: 'int x = 1;\n  String y = x;'),
+      'b.dart': _provider('B',
+          search:
+              "if (query == 'print') { print('hello'); return []; } return [].first;"),
+    });
+    expect(Scripts().statuses[0].error, contains('a_type.dart:3:'));
+    final SiteProvider provider = Providers().provider('B');
+    try {
+      await provider.search('x');
+      fail('must throw');
+    } on ScriptException catch (e, trace) {
+      expect(e.message, contains('No element'));
+      expect(trace.toString(), contains('P.search (b.dart)'));
+    }
 
-    ScriptRunner run(String script) => ScriptRunner(
-        script, apiSources, (_, __) async => throw UnimplementedError(),
-        silenceLimit: const Duration(seconds: 4));
-    final Matcher stopped = throwsA(isA<ScriptException>()
-        .having((e) => e.message, 'message', contains('did not respond')));
+    final List<String> lines = [];
+    void listener(LogEvent event) => lines.add('${event.message}');
+    Logger.addLogListener(listener);
+    await provider.search('print');
+    Logger.removeLogListener(listener);
+    expect(lines, contains('b.dart: hello'));
+  });
+
+  test('a script cannot pose as another provider', () async {
+    await loadScripts({'p.dart': _provider('P')});
+    final SiteProvider provider = Providers().provider('P');
+    await expectLater(provider.fetch(TvSearchResponse('impostor', '', 'P')),
+        throwsA(isA<ScriptException>()));
+    expect((await provider.fetch(TvSearchResponse('T', '', 'P'))).title, 'T');
+  });
+
+  group('runaway scripts', () {
+    final List<ScriptHost> hosts = [];
+    ScriptHost host({Duration callLimit = const Duration(minutes: 1)}) {
+      final ScriptHost host = ScriptHost((_, __) async => null,
+          blockLimit: const Duration(seconds: 4), callLimit: callLimit);
+      hosts.add(host);
+      return host;
+    }
+
+    tearDown(() {
+      for (final ScriptHost host in hosts) {
+        host.clear();
+      }
+      hosts.clear();
+    });
+    Matcher fails(String message) => throwsA(isA<ScriptException>()
+        .having((e) => e.message, 'message', contains(message)));
 
     test('are killed while loading', () async {
       await expectLater(
-          run(_provider('P', create: 'while (true) {}')).call('describe').first,
-          stopped);
+          host().load('p.dart', _provider('P', create: 'while (true) {}')),
+          fails('p.dart did not respond'));
     });
 
-    test('are killed during a call and work again afterwards', () async {
-      final ScriptRunner runner =
-          run(_provider('P', search: "while (query == 'loop') {} return [];"));
-      await expectLater(runner.call('search', ['loop']).first, stopped);
-      expect(await runner.call('search', ['x']).first, isEmpty);
-      runner.kill();
+    test('are killed during a call, and all scripts work afterwards', () async {
+      final ScriptHost scripts = host();
+      await scripts.load('p.dart',
+          _provider('P', search: "while (query == 'loop') {} return [];"));
+      await scripts.load('q.dart', _provider('Q'));
+      await expectLater(scripts.call('p.dart', 'search', ['loop']).first,
+          fails('p.dart did not respond'));
+      for (final String script in ['p.dart', 'q.dart']) {
+        expect(await scripts.call(script, 'search', ['x']).first, isEmpty);
+      }
     });
 
-    test('cannot yield forever', () async {
-      final ScriptRunner runner = run(_provider('P', load: '''
-          while (true) { yield LinkResponse('u', '', '', MediaQuality.unknown); }
-      '''));
+    test('cannot wait or yield forever', () async {
+      final ScriptHost scripts = host(callLimit: const Duration(seconds: 3));
+      await scripts.load(
+          'p.dart',
+          _provider('P',
+                  search: 'await Completer().future; return [];',
+                  load:
+                      "while (true) { yield LinkResponse('u', '', '', MediaQuality.unknown); }")
+              .replaceFirst(_import, "import 'dart:async';\n$_import"));
+      await expectLater(scripts.call('p.dart', 'search', ['x']).first,
+          fails('did not answer'));
       await expectLater(
-          runner.call('load', [
-            {'data': '', 'type': 'movie'}
-          ]).drain<void>(),
+          scripts.call('p.dart', 'load',
+              [LoadRequest('', TvType.movie, 'P')]).drain<void>(),
           throwsA(isA<ScriptException>()));
+    });
+  });
+
+  group('git repositories', () {
+    const String url = 'https://git.test/me/my-scripts';
+    late Directory repository;
+    late _GitAdapter server;
+
+    void git(List<String> args) {
+      final ProcessResult result = Process.runSync(
+          'git', ['-c', 'user.name=x', '-c', 'user.email=x@x.test', ...args],
+          workingDirectory: repository.path,
+          environment: {'GIT_CONFIG_GLOBAL': '/dev/null'});
+      expect(result.exitCode, 0, reason: '$args ${result.stderr}');
+    }
+
+    void commit(Map<String, String> files) {
+      files.forEach((name, content) => File('${repository.path}/$name')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(content));
+      git(['add', '-A']);
+      git(['commit', '-q', '--no-gpg-sign', '-m', 'x']);
+    }
+
+    setUp(() {
+      Settings().collectionRef = _FakeCollection();
+      Settings().saveSetting(Settings.scriptRepositories, <String, String>{});
+      Settings().saveSetting(Settings.updateScripts, false);
+      repository = Directory.systemTemp.createTempSync('viddroid_git');
+      git(['init', '-q']);
+      dio.httpClientAdapter = server = _GitAdapter(repository.path);
+    });
+
+    tearDown(() async {
+      await Scripts().removeRepository(url, folder);
+      repository.deleteSync(recursive: true);
+    });
+
+    test('are imported, updated and removed', () async {
+      commit({'p.dart': _provider('Git 1'), 'README.md': 'no script'});
+      await Scripts().importRepository(' $url/ ', folder);
+      expect(Scripts().statuses.single.fileName,
+          matches(r'^my-scripts-[0-9a-f]{8}/p\.dart$'));
+      expect(Providers().provider('Git 1'), isA<ScriptProvider>());
+
+      // Updates only happen if they are activated, and only if necessary.
+      commit({'p.dart': _provider('Git 2')});
+      await Scripts().start(folder);
+      expect(Scripts().statuses.single.name, 'Git 1');
+      Settings().saveSetting(Settings.updateScripts, true);
+      await Scripts().start(folder);
+      expect(Scripts().statuses.single.name, 'Git 2');
+      server.paths.clear();
+      await Scripts().start(folder);
+      expect(server.paths, ['/me/my-scripts/info/refs']);
+
+      // Without a connection, the last version is used.
+      useNetwork({});
+      await Scripts().start(folder);
+      expect(Scripts().statuses.single.name, 'Git 2');
+      expect(Scripts().updateErrors[url], contains('404'));
+
+      await Scripts().removeRepository(url, folder);
+      expect(Scripts().statuses, isEmpty);
+      expect(Scripts().repositories, isEmpty);
+      expect(folder.listSync(), isEmpty);
+    });
+
+    test('do not replace each other if they have the same name', () async {
+      const String other = 'https://git.test/you/my-scripts';
+      commit({'p.dart': _provider('First', search: "throw 'first';")});
+      await Scripts().importRepository(url, folder);
+      commit({'p.dart': _provider('Second', search: "throw 'second';")});
+      await Scripts().importRepository(other, folder);
+      for (final String name in ['First', 'Second']) {
+        await expectLater(
+            Providers().provider(name).search(''),
+            throwsA(isA<ScriptException>().having(
+                (e) => e.message, 'message', contains(name.toLowerCase()))));
+      }
+      await Scripts().removeRepository(other, folder);
+    });
+
+    test('prefer the scripts folder, and are read if packed as deltas',
+        () async {
+      // Lines which do not compress well, so that git stores a difference.
+      final String filler =
+          [for (int i = 0; i < 3000; i++) '// ${'$i'.toMD5}'].join('\n');
+      commit({
+        'tool.dart': 'not a script',
+        'scripts/a.dart': '${_provider('A')}$filler',
+        'scripts/b.dart': '${_provider('B')}$filler\n// end',
+        'scripts/nested/c.dart': 'not a script',
+      });
+      Link('${repository.path}/scripts/link.dart').createSync('/etc/passwd');
+      commit({});
+      git(['repack', '-q', '-a', '-d', '-f']);
+
+      final (_, Map<String, String> scripts) =
+          await GitRepository(url).download();
+      expect(scripts.keys, ['a.dart', 'b.dart']);
+      expect(scripts['a.dart'], '${_provider('A')}$filler');
+      expect(scripts['b.dart'], '${_provider('B')}$filler\n// end');
+      // Otherwise this does not test deltas.
+      expect(server.lastResponseSize, lessThan(filler.length * 0.8));
+    });
+
+    test('report why they cannot be used', () async {
+      Future<void> expectError(String url, String message) => expectLater(
+          Scripts().importRepository(url, folder),
+          throwsA(isA<ScriptException>()
+              .having((e) => e.message, 'message', contains(message))));
+
+      await expectError('http://git.test/me/my-scripts', 'https://');
+      await expectError('git@git.test:me/my-scripts.git', 'https://');
+      await expectError('https://token@git.test/x', 'public');
+      commit({'README.md': 'no script'});
+      await expectError(url, 'no scripts');
+      useNetwork({});
+      await expectError(url, '404');
+      useNetwork({url: '<html>'});
+      await expectError(url, 'no usable git repository');
+      expect(Scripts().repositories, isEmpty);
     });
   });
 }

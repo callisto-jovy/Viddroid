@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/scripting/scripts.dart';
+import 'package:viddroid/util/setting/settings.dart';
+import 'package:viddroid/views/script_log_view.dart';
 import 'package:viddroid/widgets/snackbars.dart';
 
 /// Shows where custom scripts go and what became of each of them.
@@ -14,6 +16,13 @@ class ScriptsView extends StatefulWidget {
 class _ScriptsViewState extends State<ScriptsView> {
   String? _folder;
   bool _loading = false;
+  final TextEditingController _urlController = TextEditingController();
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -25,12 +34,56 @@ class _ScriptsViewState extends State<ScriptsView> {
     });
   }
 
-  Future<void> _reload() async {
-    if (_loading) return;
+  /// Returns whether [action] succeeded, otherwise the error is shown.
+  Future<bool> _run(Future<void> Function() action) async {
+    if (_loading) return false;
     setState(() => _loading = true);
-    await Scripts().load();
-    if (mounted) setState(() => _loading = false);
+    try {
+      await action();
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(errorSnackbar(e.toString()));
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
+
+  Future<void> _import(String url) async {
+    if (url.trim().isEmpty) return;
+    if (await _run(() => Scripts().importRepository(url)) && mounted) {
+      _urlController.clear();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(successSnackbar('The scripts have been imported'));
+    }
+  }
+
+  Future<void> _remove(String url) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove the repository?'),
+        content: Text('The scripts from $url will be deleted.'),
+        actions: [
+          TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (confirmed == true) await _run(() => Scripts().removeRepository(url));
+  }
+
+  void _openLog(ScriptStatus status) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (context) => ScriptLogView(status.fileName)));
 
   void _copyFolder() {
     Clipboard.setData(ClipboardData(text: _folder ?? ''));
@@ -43,7 +96,7 @@ class _ScriptsViewState extends State<ScriptsView> {
           required String title,
           required String subtitle,
           Color? color,
-          VoidCallback? onTap}) =>
+          required VoidCallback onTap}) =>
       Card(
         margin: const EdgeInsets.only(bottom: 10),
         clipBehavior: Clip.antiAlias,
@@ -51,14 +104,13 @@ class _ScriptsViewState extends State<ScriptsView> {
           leading: Icon(icon, color: color),
           title: Text(title),
           subtitle: Text(subtitle),
-          // Only tiles with a callback get the focus, and the D-pad scrolls by
-          // moving the focus.
-          onTap: onTap ?? () {},
+          onTap: onTap,
         ),
       );
 
   @override
   Widget build(BuildContext context) {
+    final Map<String, String> repositories = Scripts().repositories;
     return Scaffold(
       appBar: AppBar(title: const Text('Custom scripts')),
       body: ListView(
@@ -75,18 +127,68 @@ class _ScriptsViewState extends State<ScriptsView> {
               subtitle: _loading
                   ? 'Loading...'
                   : 'New providers must be selected in the settings.',
-              onTap: _reload),
+              onTap: () => _run(Scripts().load)),
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            child: ListTile(
+              leading: const Icon(Icons.cloud_download),
+              title: TextField(
+                controller: _urlController,
+                enabled: !_loading,
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.done,
+                decoration: const InputDecoration(
+                    labelText: 'Import from a git repository',
+                    hintText: 'https://...'),
+                onSubmitted: _import,
+              ),
+            ),
+          ),
+          Card(
+            margin: const EdgeInsets.only(bottom: 10),
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              secondary: const Icon(Icons.update),
+              title: const Text('Update on every start'),
+              subtitle: const Text(
+                  'Runs new versions from the repositories without asking.'),
+              value: Settings().get(Settings.updateScripts, false) as bool,
+              onChanged: (value) => setState(
+                  () => Settings().saveSetting(Settings.updateScripts, value)),
+            ),
+          ),
+          if (repositories.isNotEmpty)
+            _buildTile(
+                icon: Icons.sync,
+                title: 'Update repositories',
+                subtitle: 'Looks for new versions now.',
+                onTap: () => _run(Scripts().updateRepositories)),
+          for (final MapEntry<String, String> repository
+              in repositories.entries)
+            _buildTile(
+                icon: Icons.source,
+                title: repository.key,
+                subtitle: Scripts().updateErrors[repository.key] ??
+                    'Version ${repository.value.substring(0, 7)}, '
+                        'select to remove',
+                color: Scripts().updateErrors.containsKey(repository.key)
+                    ? Theme.of(context).colorScheme.error
+                    : null,
+                onTap: () => _remove(repository.key)),
           for (final ScriptStatus status in Scripts().statuses)
             status.error == null
                 ? _buildTile(
                     icon: Icons.check_circle,
                     title: status.name!,
-                    subtitle: '${status.kind} from ${status.fileName}')
+                    subtitle: '${status.kind} from ${status.fileName}, '
+                        'select to see its messages',
+                    onTap: () => _openLog(status))
                 : _buildTile(
                     icon: Icons.error,
                     color: Theme.of(context).colorScheme.error,
                     title: status.fileName,
-                    subtitle: status.error!),
+                    subtitle: status.error!,
+                    onTap: () => _openLog(status)),
         ],
       ),
     );

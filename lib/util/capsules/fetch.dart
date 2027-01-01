@@ -1,7 +1,9 @@
+import 'package:eval_annotation/eval_annotation.dart';
 import 'package:viddroid/util/capsules/link.dart';
 
 import 'media.dart';
 
+@Bind()
 abstract class FetchResponse {
   final String title;
   final String url;
@@ -31,6 +33,7 @@ abstract class FetchResponse {
   }
 }
 
+@Bind()
 class MovieFetchResponse extends FetchResponse {
   MovieFetchResponse(
       super.title, super.url, super.apiName, super.type, super.data,
@@ -46,6 +49,7 @@ class MovieFetchResponse extends FetchResponse {
   }
 }
 
+@Bind()
 class TvFetchResponse extends FetchResponse {
   final List<Episode> episodes;
   final int seasons;
@@ -65,6 +69,7 @@ class TvFetchResponse extends FetchResponse {
   }
 }
 
+@Bind()
 class Episode {
   final String _name;
   final int _index;

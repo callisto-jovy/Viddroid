@@ -1,3 +1,6 @@
+import 'package:eval_annotation/eval_annotation.dart';
+
+@Bind()
 enum TvType {
   movie,
   tv,
@@ -10,6 +13,7 @@ enum MediaType {
   video,
 }
 
+@Bind()
 enum MediaQuality {
   unknown(400),
   p_144(144), // 144p
