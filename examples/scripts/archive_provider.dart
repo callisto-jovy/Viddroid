@@ -180,9 +180,9 @@ class Video {
     }
   }
 
-  /// Sorts by season, episode and name.
-  String get order => '${'$season'.padLeft(6, '0')}'
-      '${'$episode'.padLeft(6, '0')}$name';
+  /// Sorts by season, episode and name, with 2 before 10.
+  String get order => '$season $episode $name'.replaceAllMapped(
+      RegExp(r'\d+'), (match) => match.group(0)!.padLeft(10, '0'));
 }
 
 bool isVideo(dynamic file) {

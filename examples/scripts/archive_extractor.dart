@@ -1,5 +1,8 @@
 // Finds the videos of an Internet Archive item, or its recordings if there are
 // none, given its page https://archive.org/details/<identifier>.
+//
+// The app shows what a script prints in its messages.
+// ignore_for_file: avoid_print
 import 'dart:convert';
 
 import 'package:viddroid/scripting/api.dart';
