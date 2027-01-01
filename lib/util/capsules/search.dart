@@ -11,7 +11,11 @@ abstract class SearchResponse {
   Map<String, dynamic>? thumbnailHeaders;
 
   SearchResponse(this.title, this.url, this.apiName,
-      {required this.type, this.thumbnail, this.id, this.searchQuality, this.thumbnailHeaders});
+      {required this.type,
+      this.thumbnail,
+      this.id,
+      this.searchQuality,
+      this.thumbnailHeaders});
 }
 
 class MovieSearchResponse extends SearchResponse {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 ///Taken from: https://github.com/fluttercommunity/chewie/blob/master/lib/src/animated_play_pause.dart
 /// The chewie project is licensed unter the MIT license.
@@ -20,7 +20,8 @@ class AnimatedPlayPause extends StatefulWidget {
   State<StatefulWidget> createState() => AnimatedPlayPauseState();
 }
 
-class AnimatedPlayPauseState extends State<AnimatedPlayPause> with SingleTickerProviderStateMixin {
+class AnimatedPlayPauseState extends State<AnimatedPlayPause>
+    with SingleTickerProviderStateMixin {
   late final animationController = AnimationController(
     vsync: this,
     value: widget.playing ? 1 : 0,

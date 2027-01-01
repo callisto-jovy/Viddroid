@@ -15,11 +15,13 @@ import '../../constants.dart';
 import '../../util/capsules/media.dart';
 
 class Sflix extends SiteProvider {
-  Sflix() : super('Sflix.to', 'https://sflix.to', [TvType.tv, TvType.movie], 'en');
+  Sflix()
+      : super('Sflix.to', 'https://sflix.to', [TvType.tv, TvType.movie], 'en');
 
   @override
   Future<List<SearchResponse>> search(String query) async {
-    final Response response = await simpleGet('$mainUrl/search/${query.replaceAll(' ', '-')}');
+    final Response response =
+        await simpleGet('$mainUrl/search/${query.replaceAll(' ', '-')}');
     final Document document = parse(response.data);
 
     final List<Element> items = document.querySelectorAll('div.flw-item');
@@ -47,22 +49,31 @@ class Sflix extends SiteProvider {
 
     //Background url
     final RegExp backgroundUrlPattern = RegExp(r'(?<=url\()[^)]+');
-    final String? backgroundCss = document.querySelector('.cover_follow')?.attributes['style'];
-    final String? backgroundUrl =
-        backgroundCss == null ? null : backgroundUrlPattern.firstMatch(backgroundCss)?.group(0);
+    final String? backgroundCss =
+        document.querySelector('.cover_follow')?.attributes['style'];
+    final String? backgroundUrl = backgroundCss == null
+        ? null
+        : backgroundUrlPattern.firstMatch(backgroundCss)?.group(0);
 
-    final Element detailsElement = document.querySelector('div.detail_page-watch')!;
-    final Element? thumbnailElement = detailsElement.querySelector('img.film-poster-img');
+    final Element detailsElement =
+        document.querySelector('div.detail_page-watch')!;
+    final Element? thumbnailElement =
+        detailsElement.querySelector('img.film-poster-img');
 
-    final String dataId =
-        detailsElement.attributes['data-id'] ?? url.substring(url.lastIndexOf('-') + 1);
+    final String dataId = detailsElement.attributes['data-id'] ??
+        url.substring(url.lastIndexOf('-') + 1);
     // Meta-data
     final String? thumbnail = thumbnailElement?.attributes['src'];
     final String title = thumbnailElement?.attributes['title'] ?? 'N/A';
-    final String? duration = document.querySelector('.fs-item > .duration')?.text;
-    final String? year = document.querySelector('elements .col-xl-5 .row-line')?.text;
-    final String? description =
-        document.querySelector('.description')?.text.replaceAll('Overview:', '').trim();
+    final String? duration =
+        document.querySelector('.fs-item > .duration')?.text;
+    final String? year =
+        document.querySelector('elements .col-xl-5 .row-line')?.text;
+    final String? description = document
+        .querySelector('.description')
+        ?.text
+        .replaceAll('Overview:', '')
+        .trim();
 
     final bool isMovie = url.contains('movie');
 
@@ -74,31 +85,34 @@ class Sflix extends SiteProvider {
           backgroundImage: backgroundUrl,
           description: description);
     } else {
-      final Response apiSeasons = await simpleGet('$mainUrl/ajax/v2/tv/seasons/$dataId');
+      final Response apiSeasons =
+          await simpleGet('$mainUrl/ajax/v2/tv/seasons/$dataId');
       final Document seasonsDocument = parse(apiSeasons.data);
 
-      List<Element> seasonElements =
-          seasonsDocument.querySelectorAll('div.dropdown-menu.dropdown-menu-model > a');
+      List<Element> seasonElements = seasonsDocument
+          .querySelectorAll('div.dropdown-menu.dropdown-menu-model > a');
 
       if (seasonElements.isEmpty) {
-        seasonElements = seasonsDocument.querySelectorAll('div.dropdown-menu > a.dropdown-item');
+        seasonElements = seasonsDocument
+            .querySelectorAll('div.dropdown-menu > a.dropdown-item');
       }
 
       final List<Episode> episodes = [];
 
       for (int i = 0; i < seasonElements.length; i++) {
         final Element value = seasonElements[i];
-        final String? seasonId = value
-            .attributes['data-id']; //Data-id has to be given. If not, the seasons would be invalid
+        final String? seasonId = value.attributes[
+            'data-id']; //Data-id has to be given. If not, the seasons would be invalid
         if (seasonId == null) {
           continue;
         }
 
-        final Response apiEpisodes = await simpleGet('$mainUrl/ajax/v2/season/episodes/$seasonId');
+        final Response apiEpisodes =
+            await simpleGet('$mainUrl/ajax/v2/season/episodes/$seasonId');
         final Document episodesDocument = parse(apiEpisodes.data);
 
-        List<Element> episodeElements = episodesDocument
-            .querySelectorAll('div.flw-item.film_single-item.episode-item.eps-item');
+        List<Element> episodeElements = episodesDocument.querySelectorAll(
+            'div.flw-item.film_single-item.episode-item.eps-item');
         if (episodeElements.isEmpty) {
           episodeElements = episodesDocument.querySelectorAll('ul > li > a');
         }
@@ -106,7 +120,8 @@ class Sflix extends SiteProvider {
         episodeElements.asMap().forEach((index, value) {
           final Element? thumbnailElement = value.querySelector('img');
           final String? thumbnail = thumbnailElement?.attributes['src'];
-          final String title = thumbnailElement?.attributes['title'] ?? value.text;
+          final String title =
+              thumbnailElement?.attributes['title'] ?? value.text;
           final String? episodeId = value.attributes['data-id'];
           if (episodeId == null) {
             return;
@@ -144,10 +159,10 @@ class Sflix extends SiteProvider {
       return dataId;
     }).toList();
 
-
     for (String serverId in ids) {
-      final Response response =
-          await simpleGet('$mainUrl/ajax/episode/sources/$serverId', responseType: ResponseType.plain);
+      final Response response = await simpleGet(
+          '$mainUrl/ajax/episode/sources/$serverId',
+          responseType: ResponseType.plain);
 
       // if (response.data.isEmpty) return;
 
@@ -155,7 +170,8 @@ class Sflix extends SiteProvider {
       final String? link = json['link'];
 
       if (link != null) {
-        final Extractor? extractor = Extractors().findExtractor(link.extractMainUrl);
+        final Extractor? extractor =
+            Extractors().findExtractor(link.extractMainUrl);
         if (extractor != null) {
           yield* extractor.extract(link);
         }

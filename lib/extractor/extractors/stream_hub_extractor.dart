@@ -7,15 +7,17 @@ import 'package:viddroid/util/capsules/media.dart';
 import '../../util/extraction/js_packer.dart';
 
 class StreamHubExtractor extends Extractor {
-  StreamHubExtractor() : super('StreamHub', 'https://streamhub.to', 'https://streamhub.to');
+  StreamHubExtractor()
+      : super('StreamHub', 'https://streamhub.to', 'https://streamhub.to');
 
   final RegExp evalRegex = RegExp(r"""eval((.|\n)*?)</script>""");
   final RegExp srcRegex = RegExp(r'sources:\[\{src:"(.*?)"');
 
   @override
-  Stream<LinkResponse> extract(String url, {Map<String, String>? headers}) async* {
-    final Response response =
-        await simpleGet(url, headers: headers, responseType: ResponseType.plain);
+  Stream<LinkResponse> extract(String url,
+      {Map<String, String>? headers}) async* {
+    final Response response = await simpleGet(url,
+        headers: headers, responseType: ResponseType.plain);
     final RegExpMatch regExpMatch = evalRegex.allMatches(response.data).last;
 
     final String stringMatch = regExpMatch.group(0)!;

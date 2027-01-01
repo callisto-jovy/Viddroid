@@ -20,7 +20,8 @@ class HLSScanner {
 
   final RegExp keyValueExp = RegExp(r'([A-Z]+)="?([^",]+)');
 
-  HLSScanner._internal(this._mainUrl, {Map<String, String>? headers}) : _headers = headers;
+  HLSScanner._internal(this._mainUrl, {Map<String, String>? headers})
+      : _headers = headers;
 
   Future<void> scan() async {
     final List<String> mainLines = await _getLines(_mainUrl);
@@ -35,9 +36,8 @@ class HLSScanner {
       }
 
       final String code = split[0];
-      final String value = split
-          .getRange(1, split.length)
-          .join(':'); //Join (needed for urs, as they are split too. Could fix this with a regex.
+      final String value = split.getRange(1, split.length).join(
+          ':'); //Join (needed for urs, as they are split too. Could fix this with a regex.
 
       //TODO: Substring prefix
       switch (code) {
@@ -81,7 +81,8 @@ class HLSScanner {
   }
 
   Future<void> _scanPlaylist(final lines, final String relativeUrl) async {
-    final List<String> contentLines = lines.where((element) => !element.startsWith('#')).toList();
+    final List<String> contentLines =
+        lines.where((element) => !element.startsWith('#')).toList();
 
     for (int i = 0; i < contentLines.length; i++) {
       _scanLine(contentLines[i], relativeUrl);
@@ -96,9 +97,11 @@ class HLSScanner {
 
     if (lineType == LineType.ts) {
       //Figure out whether the linepath is relative
-      if (!line.startsWith('https://') && line.substring(line.lastIndexOf('.')).isNotEmpty) {
+      if (!line.startsWith('https://') &&
+          line.substring(line.lastIndexOf('.')).isNotEmpty) {
         //Add the url path
-        final String path = relativeUrl.substring(0, relativeUrl.lastIndexOf('/'));
+        final String path =
+            relativeUrl.substring(0, relativeUrl.lastIndexOf('/'));
         segments.add('$path/$line');
       } else {
         segments.add(line);
@@ -110,8 +113,8 @@ class HLSScanner {
   }
 
   Future<List<String>> _getLines(final String url) async {
-    final Response response =
-        await simpleGet(url, headers: _headers, responseType: ResponseType.plain);
+    final Response response = await simpleGet(url,
+        headers: _headers, responseType: ResponseType.plain);
     final List<String> lines = response.data.split('\n');
     return lines;
   }

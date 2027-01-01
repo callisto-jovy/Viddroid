@@ -15,14 +15,18 @@ class HLSDownloader extends Downloader {
 
   @override
   Future<void> download(Function(int) progressCallback) async {
-    final Map<String, String> headers = {...?url.header, 'referer': url.referer};
+    final Map<String, String> headers = {
+      ...?url.header,
+      'referer': url.referer
+    };
 
     final HLSScanner scanner = HLSScanner(url.url, headers: headers);
     await scanner.scan();
 
     final int totalSegments = scanner.segments.length;
 
-    final bool isEncrypted = scanner.encMethod != null && scanner.encKeyUri != null;
+    final bool isEncrypted =
+        scanner.encMethod != null && scanner.encKeyUri != null;
 
     BlockCipher? aesCipher;
     Padding? padding;
@@ -30,7 +34,9 @@ class HLSDownloader extends Downloader {
     if (isEncrypted) {
       //TODO: Key not from url (not supported by any players, therefore low priority)
 
-      final Uint8List key = await simpleGet(scanner.encKeyUri!, headers: headers, responseType: ResponseType.bytes).then((value) => value.data);
+      final Uint8List key = await simpleGet(scanner.encKeyUri!,
+              headers: headers, responseType: ResponseType.bytes)
+          .then((value) => value.data);
 
       final Uint8List iv = scanner.encIv?.hexToUint8List ?? Uint8List(16);
 
@@ -38,11 +44,12 @@ class HLSDownloader extends Downloader {
         return Future.error('Could not get encryption key from url.');
       }
 
-      aesCipher = BlockCipher('AES/CBC')..init(false, ParametersWithIV(KeyParameter(key), iv));
+      aesCipher = BlockCipher('AES/CBC')
+        ..init(false, ParametersWithIV(KeyParameter(key), iv));
       padding = Padding('PKCS7')..init();
     }
 
-    final File outFile = File('$filePath.mp4');
+    final File outFile = File(filePath);
     final IOSink ioSink = outFile.openWrite(mode: FileMode.writeOnlyAppend);
 
     for (int i = 0; i < totalSegments; i++) {
@@ -67,7 +74,8 @@ class HLSDownloader extends Downloader {
           );
         }
       } catch (e, s) {
-        logger.e('An error occurred while downloading a HLS segment', error: e, stackTrace: s);
+        logger.e('An error occurred while downloading a HLS segment',
+            error: e, stackTrace: s);
         continue;
       }
       progressCallback.call(((i / totalSegments) * 100).toInt());

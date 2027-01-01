@@ -31,7 +31,8 @@ class Extractors {
 
   Extractor? findExtractor(final String url) {
     for (final Extractor extr in extractors) {
-      if (extr.mainUrl == url || (extr.altUrls != null && extr.altUrls!.contains(url))) {
+      if (extr.mainUrl == url ||
+          (extr.altUrls != null && extr.altUrls!.contains(url))) {
         return extr;
       }
     }

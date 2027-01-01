@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/widgets/cards/general_card.dart';
 
 import '../../util/watchable/watchable.dart';

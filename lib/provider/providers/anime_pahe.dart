@@ -21,7 +21,8 @@ class AnimePahe extends SiteProvider {
 
   @override
   Future<List<SearchResponse>> search(String query) async {
-    final Response response = await simpleGet('$mainUrl/api?m=search&q=$query', headers: {
+    final Response response =
+        await simpleGet('$mainUrl/api?m=search&q=$query', headers: {
       'referer': mainUrl,
     });
 
@@ -36,9 +37,11 @@ class AnimePahe extends SiteProvider {
       final bool isTv = entry['type'] == 'TV';
 
       if (isTv) {
-        responses.add(TvSearchResponse(title, entry['session'], name, thumbnail: thumbnail));
+        responses.add(TvSearchResponse(title, entry['session'], name,
+            thumbnail: thumbnail));
       } else {
-        responses.add(MovieSearchResponse(title, entry['session'], name, thumbnail: thumbnail));
+        responses.add(MovieSearchResponse(title, entry['session'], name,
+            thumbnail: thumbnail));
       }
     }
     return responses;
@@ -53,15 +56,19 @@ class AnimePahe extends SiteProvider {
     final Document document = parse(response.data);
     final String documentBody = response.data;
 
-    final String title = document.querySelector('.title-wrapper > h2')?.text ?? 'N/A';
-    final String? year =
-        RegExp(r'<strong>Aired:</strong>[^,]*, (\d+)').firstMatch(documentBody)?.group(1);
+    final String title =
+        document.querySelector('.title-wrapper > h2')?.text ?? 'N/A';
+    final String? year = RegExp(r'<strong>Aired:</strong>[^,]*, (\d+)')
+        .firstMatch(documentBody)
+        ?.group(1);
 
     final String? backgroundRelative =
         document.querySelector('.anime-cover')?.attributes['data-src'];
-    final String? backgroundImage = backgroundRelative == null ? null : 'https:$backgroundRelative';
+    final String? backgroundImage =
+        backgroundRelative == null ? null : 'https:$backgroundRelative';
 
-    final String? thumbnail = document.querySelector('.anime-poster > a')?.attributes['href'];
+    final String? thumbnail =
+        document.querySelector('.anime-poster > a')?.attributes['href'];
 
     final String? description = document.querySelector('.anime-synopsis')?.text;
     final String? duration = RegExp(r'<strong>Duration:</strong>([^<]+)')
@@ -69,13 +76,14 @@ class AnimePahe extends SiteProvider {
         ?.group(1)
         ?.substring(0, 3);
 
-    final bool isMovie =
-        document.querySelector('.col-sm-4.anime-info > p > strong > a')?.attributes['title'] ==
-            'Movie';
+    final bool isMovie = document
+            .querySelector('.col-sm-4.anime-info > p > strong > a')
+            ?.attributes['title'] ==
+        'Movie';
 
     //This api has basically become useless, as Animepahe now embeds their videos into their site, why soever?
-    final Response episodeApiResponse =
-        await simpleGet('$mainUrl/api?m=release&id=${searchResponse.url}&sort=episode_asc&page=1');
+    final Response episodeApiResponse = await simpleGet(
+        '$mainUrl/api?m=release&id=${searchResponse.url}&sort=episode_asc&page=1');
 
     final dynamic responseJson = episodeApiResponse.data;
 
@@ -83,7 +91,8 @@ class AnimePahe extends SiteProvider {
       final String referral = document.querySelector('.play')!.text;
 
       // final String sessionId = responseJson['data'][0]['session'];
-      return MovieFetchResponse(title, referral, name, searchResponse.type, referral,
+      return MovieFetchResponse(
+          title, referral, name, searchResponse.type, referral,
           backgroundImage: backgroundImage,
           thumbnail: thumbnail,
           description: description,
@@ -104,12 +113,14 @@ class AnimePahe extends SiteProvider {
 
         for (int j = 0; j < episodesJson.length; j++) {
           final dynamic episode = episodesJson[j];
-          final String episodeUrl = '$mainUrl/play/${searchResponse.url}/${episode['session']}';
+          final String episodeUrl =
+              '$mainUrl/play/${searchResponse.url}/${episode['session']}';
 
           final String? thumbnail = episode['snapshot'];
           final String name = episode['title'] ?? 'Episode: ${episodes.length}';
 
-          episodes.add(Episode(name, episodes.length, 0, thumbnail, episodeUrl));
+          episodes
+              .add(Episode(name, episodes.length, 0, thumbnail, episodeUrl));
         }
       }
 
@@ -127,9 +138,11 @@ class AnimePahe extends SiteProvider {
   @override
   Stream<LinkResponse> load(LoadRequest loadRequest) async* {
     //dio.Dio().get(loadRequest.data).then((value) => print(value));
-    final Response response = await simpleGet(loadRequest.data, headers: {'referer': mainUrl});
+    final Response response =
+        await simpleGet(loadRequest.data, headers: {'referer': mainUrl});
     final Document document = parse(response.data);
-    final List<Element> items = document.querySelectorAll('#resolutionMenu > .dropdown-item');
+    final List<Element> items =
+        document.querySelectorAll('#resolutionMenu > .dropdown-item');
 
     for (final Element element in items) {
       final String kwik = element.attributes['data-src']!;
@@ -137,10 +150,12 @@ class AnimePahe extends SiteProvider {
 
       //Extract from kwik
 
-      final Response response = await simpleGet(kwik, headers: {'referer': mainUrl});
+      final Response response =
+          await simpleGet(kwik, headers: {'referer': mainUrl});
       final String responseBody = response.data;
 
-      final String? scriptMatch = RegExp(r'(eval(.|\n)*?)</script>').firstMatch(responseBody)?[1];
+      final String? scriptMatch =
+          RegExp(r'(eval(.|\n)*?)</script>').firstMatch(responseBody)?[1];
 
       if (scriptMatch != null) {
         final String? unpacked = JSPacker(scriptMatch).unpack();
@@ -148,9 +163,11 @@ class AnimePahe extends SiteProvider {
         //print(scriptMatch);
 
         if (unpacked != null) {
-          final String? sourceMatch = RegExp(r"(?<=const source=')[^']+").stringMatch(unpacked);
+          final String? sourceMatch =
+              RegExp(r"(?<=const source=')[^']+").stringMatch(unpacked);
           if (sourceMatch != null) {
-            yield LinkResponse(sourceMatch, kwik, '', MediaQualityExtension.fromString(quality),
+            yield LinkResponse(sourceMatch, kwik, '',
+                MediaQualityExtension.fromString(quality),
                 title: 'kwick');
           }
         }

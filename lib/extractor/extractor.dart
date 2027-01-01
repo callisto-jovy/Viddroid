@@ -8,5 +8,6 @@ abstract class Extractor {
 
   Extractor(this.name, this.mainUrl, this.url, {this.altUrls});
 
-  Stream<LinkResponse> extract(final String url, {final Map<String, String>? headers});
+  Stream<LinkResponse> extract(final String url,
+      {final Map<String, String>? headers});
 }

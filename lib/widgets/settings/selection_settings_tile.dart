@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
-import '../../util/capsules/option_item.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:viddroid/widgets/option_item.dart';
 
 class SelectionSettingsTile extends StatefulWidget {
   final Widget title;

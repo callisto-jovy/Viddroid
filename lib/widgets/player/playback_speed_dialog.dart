@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Taken from: https://github.com/fluttercommunity/chewie/blob/master/lib/src/material/widgets/playback_speed_dialog.dart
 /// The chewie project is licensed unter the MIT license.
@@ -25,6 +25,7 @@ class PlaybackSpeedDialog extends StatelessWidget {
         final speed = _speeds[index];
         return ListTile(
           dense: true,
+          autofocus: speed == _selected,
           title: Row(
             children: [
               if (speed == _selected)

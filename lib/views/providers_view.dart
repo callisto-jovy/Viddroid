@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:viddroid/provider/provider.dart';
 import 'package:viddroid/provider/providers.dart';
 import 'package:viddroid/util/setting/settings.dart';
-
-import '../provider/provider.dart';
 
 class ProviderSelectionView extends StatefulWidget {
   const ProviderSelectionView({super.key});
@@ -40,17 +39,19 @@ class _ProviderSelectionViewState extends State<ProviderSelectionView> {
         padding: const EdgeInsets.all(30),
         children: Providers()
             .siteProviders
-            .map((e) => InkWell(
-                  onTap: () {
-                    setState(() {
-                      if (_selectedProviders.contains(e)) {
-                        _selectedProviders.remove(e);
-                      } else {
-                        _selectedProviders.add(e);
-                      }
-                    });
-                  },
-                  child: Card(
+            .map((e) => Card(
+                  // The ink must be above the card, otherwise the focus is invisible.
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        if (_selectedProviders.contains(e)) {
+                          _selectedProviders.remove(e);
+                        } else {
+                          _selectedProviders.add(e);
+                        }
+                      });
+                    },
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       child: Row(
@@ -59,11 +60,14 @@ class _ProviderSelectionViewState extends State<ProviderSelectionView> {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(e.name, textScaleFactor: 1.2),
+                              Text(e.name,
+                                  textScaler: const TextScaler.linear(1.2)),
                               Text(e.mainUrl),
                             ],
                           ),
-                          Checkbox(value: _selectedProviders.contains(e), onChanged: null)
+                          Checkbox(
+                              value: _selectedProviders.contains(e),
+                              onChanged: null)
                         ],
                       ),
                     ),

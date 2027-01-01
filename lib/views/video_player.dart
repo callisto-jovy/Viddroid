@@ -2,26 +2,26 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:viddroid/android_tv/player_hud.dart';
 import 'package:viddroid/constants.dart';
+import 'package:viddroid/provider/providers.dart';
+import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/util/capsules/link.dart';
-import 'package:viddroid/util/capsules/option_item.dart';
+import 'package:viddroid/util/capsules/subtitle.dart' as internal;
 import 'package:viddroid/util/download/downloader.dart';
 import 'package:viddroid/util/extensions/string_extension.dart';
-import 'package:viddroid/util/video_player_intents.dart';
+import 'package:viddroid/util/setting/settings.dart';
+import 'package:viddroid/util/watchable/watchables.dart';
+import 'package:viddroid/widgets/option_item.dart';
 import 'package:viddroid/widgets/player/option_dialog.dart';
 import 'package:viddroid/widgets/player/playback_speed_dialog.dart';
-
-import '../util/capsules/subtitle.dart' as internal;
-import '../util/setting/settings.dart';
-import '../util/watchable/watchables.dart';
-import '../widgets/snackbars.dart';
-
-final navigatorKey = GlobalKey<NavigatorState>();
+import 'package:viddroid/widgets/player/video_player_intents.dart';
+import 'package:viddroid/widgets/snackbars.dart';
 
 class VideoPlayer extends StatefulWidget {
   final Stream<LinkResponse> stream;
@@ -35,13 +35,32 @@ class VideoPlayer extends StatefulWidget {
     required this.hash,
   });
 
+  /// Replaces the current route with the player.
+  /// The saved playback position is keyed by provider, title and [episodeKey].
+  static void open(
+      BuildContext context, FetchResponse response, LoadRequest request,
+      {String episodeKey = ''}) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => VideoPlayer(
+          hash: '${response.apiName}${response.title}$episodeKey'.toMD5,
+          title: response.title,
+          stream: Providers().provider(response.apiName).load(request),
+        ),
+      ),
+    );
+  }
+
   @override
   State<VideoPlayer> createState() => _VideoPlayerState();
 }
 
 class _VideoPlayerState extends State<VideoPlayer> {
   /// Create a [Player] instance from `package:media_kit`. And configure it.
-  late final Player _player = Player(configuration: const PlayerConfiguration(logLevel: MPVLogLevel.warn, title: 'Viddroid'));
+  late final Player _player = Player(
+      configuration: const PlayerConfiguration(
+          logLevel: MPVLogLevel.warn, title: 'Viddroid'));
 
   /// Reference to the [VideoController] instance from `package:media_kit_video`.
   late final VideoController _controller = VideoController(_player);
@@ -57,7 +76,15 @@ class _VideoPlayerState extends State<VideoPlayer> {
   LinkResponse? _currentLink;
 
   /// Hardcoded [List] of all the possible playback speeds
-  static const List<double> _playbackSpeeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+  static const List<double> _playbackSpeeds = [
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.25,
+    1.5,
+    2.0
+  ];
 
   /// [bool] which indicates whether the player is playing something right now. Used for autoplay
   bool _playing = false;
@@ -66,7 +93,12 @@ class _VideoPlayerState extends State<VideoPlayer> {
   Duration? _lastPosition;
 
   /// [Duration] pulled from the settings which determines how far to offset the player when skipping forward/backward
-  final Duration _seekDuration = Duration(seconds: Settings().get(Settings.seekSpeed, 5));
+  final Duration _seekDuration =
+      Duration(seconds: Settings().get(Settings.seekSpeed, 5));
+
+  /// Whether the [PlayerHud] is shown, see [_showHud].
+  bool _hudVisible = false;
+  Timer? _hudTimer;
 
   @override
   void initState() {
@@ -89,7 +121,8 @@ class _VideoPlayerState extends State<VideoPlayer> {
             return;
           }
 
-          ScaffoldMessenger.of(context).showSnackBar(errorSnackbar(error.toString()));
+          ScaffoldMessenger.of(context)
+              .showSnackBar(errorSnackbar(error.toString()));
           logger.e(error.toString(), error: error, stackTrace: stackTrace);
           if (error is DioException) {
             logger.i(error.response?.realUri);
@@ -103,13 +136,19 @@ class _VideoPlayerState extends State<VideoPlayer> {
         });
 
         // Listen to the streams; print occurring errors.
-        _player.stream.playing.listen((event) => _playing = event);
+        _player.stream.playing.listen((event) {
+          _playing = event;
+          // The hud stays while paused, so its timer has to restart on resume.
+          if (event && _hudVisible) _showHud();
+        });
         // Only needed to restore the player to its previous state. I haven't found another way for now.
         // This unfortunately also applies whenever the stream is switched.
         _player.stream.duration.listen((event) {
           // Load the previous state if possible
-          if (Settings().get(Settings.keepPlayback, true) && _lastPosition == null) {
-            final Duration? previousState = Watchables().getTimestamp(widget.hash);
+          if (Settings().get(Settings.keepPlayback, true) &&
+              _lastPosition == null) {
+            final Duration? previousState =
+                Watchables().getTimestamp(widget.hash);
             if (previousState != null) {
               _player.seek(previousState);
             }
@@ -123,14 +162,17 @@ class _VideoPlayerState extends State<VideoPlayer> {
         setState(() {});
       });
     } catch (e, s) {
-      logger.e('An error occurred in the video_player init', error: e, stackTrace: s);
+      logger.e('An error occurred in the video_player init',
+          error: e, stackTrace: s);
     }
   }
 
   @override
   void dispose() {
+    _hudTimer?.cancel();
     // Save the current state if keep_playback is toggled & more than 30 seconds are still left.
-    if (Settings().get(Settings.keepPlayback, true) && (_player.state.duration - _player.state.position).inSeconds > 30) {
+    if (Settings().get(Settings.keepPlayback, true) &&
+        (_player.state.duration - _player.state.position).inSeconds > 30) {
       Watchables().saveTimestamp(widget.hash, _player.state.position);
     }
 
@@ -147,18 +189,40 @@ class _VideoPlayerState extends State<VideoPlayer> {
       body: FocusableActionDetector(
         autofocus: true,
         actions: {
-          SpaceIntent: CallbackAction<Intent>(onInvoke: (_) => _togglePlaying(player: true)),
-          SkipBackwardIntent: CallbackAction<Intent>(onInvoke: (_) => _movePosition(-_seekDuration)),
-          SkipForwardIntent: CallbackAction<Intent>(onInvoke: (_) => _movePosition(_seekDuration)),
+          SpaceIntent: CallbackAction<Intent>(onInvoke: (_) {
+            _togglePlaying(player: true);
+            _showHud();
+            return null;
+          }),
+          OpenMenuIntent: CallbackAction<Intent>(onInvoke: (_) => _openMenu()),
+          SkipBackwardIntent: CallbackAction<Intent>(
+              onInvoke: (_) => _movePosition(-_seekDuration)),
+          SkipForwardIntent: CallbackAction<Intent>(
+              onInvoke: (_) => _movePosition(_seekDuration)),
         },
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.space): SpaceIntent(),
-          SingleActivator(LogicalKeyboardKey.arrowLeft): SkipBackwardIntent(),
-          SingleActivator(LogicalKeyboardKey.arrowRight): SkipForwardIntent(),
+        shortcuts: {
+          const SingleActivator(LogicalKeyboardKey.space): const SpaceIntent(),
+          const SingleActivator(LogicalKeyboardKey.arrowLeft):
+              const SkipBackwardIntent(),
+          const SingleActivator(LogicalKeyboardKey.arrowRight):
+              const SkipForwardIntent(),
+          if (isMobile) ...const {
+            SingleActivator(LogicalKeyboardKey.select): SpaceIntent(),
+            SingleActivator(LogicalKeyboardKey.enter): SpaceIntent(),
+            SingleActivator(LogicalKeyboardKey.mediaPlayPause): SpaceIntent(),
+            SingleActivator(LogicalKeyboardKey.mediaRewind):
+                SkipBackwardIntent(),
+            SingleActivator(LogicalKeyboardKey.mediaFastForward):
+                SkipForwardIntent(),
+            SingleActivator(LogicalKeyboardKey.arrowUp): OpenMenuIntent(),
+            SingleActivator(LogicalKeyboardKey.arrowDown): OpenMenuIntent(),
+            SingleActivator(LogicalKeyboardKey.contextMenu): OpenMenuIntent(),
+          },
         },
         child: Stack(
           children: [
             _buildVideo(),
+            if (_hudVisible) _buildHud(),
             //  _buildHitArea(), NOTE: Removed for now.
             //SeekBar(player: _player),
             //const SizedBox(height: 32.0),
@@ -170,6 +234,29 @@ class _VideoPlayerState extends State<VideoPlayer> {
 
   void _movePosition(Duration offset) {
     _player.seek(_player.state.position + offset);
+    _showHud();
+  }
+
+  /// Shows the [PlayerHud] for a few seconds, or as long as the player is paused.
+  void _showHud() {
+    if (!isMobile || !mounted) return;
+    _hudTimer?.cancel();
+    _hudTimer = Timer(const Duration(seconds: 3), () {
+      if (_player.state.playing) setState(() => _hudVisible = false);
+    });
+    setState(() => _hudVisible = true);
+  }
+
+  Widget _buildHud() {
+    return StreamBuilder(
+      stream: _player.stream.position,
+      builder: (context, snapshot) => PlayerHud(
+        title: widget.title,
+        playing: _player.state.playing,
+        position: _player.state.position,
+        duration: _player.state.duration,
+      ),
+    );
   }
 
   void _togglePlaying({bool? player}) {
@@ -191,7 +278,11 @@ class _VideoPlayerState extends State<VideoPlayer> {
     await _player.open(Playlist([
       Media(
         response.url,
-        httpHeaders: {'user-agent': userAgent, 'referrer': response.referer, ...?response.header},
+        httpHeaders: {
+          'user-agent': userAgent,
+          'referrer': response.referer,
+          ...?response.header
+        },
       ),
     ]));
     //The player is definitely playing at this point
@@ -212,7 +303,8 @@ class _VideoPlayerState extends State<VideoPlayer> {
   }
 
   void _changeSubtitle(final internal.Subtitle subtitle) async {
-    _player.setSubtitleTrack(SubtitleTrack.uri(subtitle.url, title: subtitle.name, language: subtitle.language));
+    _player.setSubtitleTrack(SubtitleTrack.uri(subtitle.url,
+        title: subtitle.name, language: subtitle.language));
   }
 
   Widget _buildVideo() {
@@ -242,107 +334,96 @@ class _VideoPlayerState extends State<VideoPlayer> {
   Widget _buildMenuButton() {
     return MaterialDesktopCustomButton(
       icon: const Icon(Icons.menu),
-      onPressed: () async {
-        await showModalBottomSheet(
-          context: context,
-          shape: const BeveledRectangleBorder(),
-          isScrollControlled: true,
-          constraints: const BoxConstraints.tightForFinite(height: 300),
-          builder: (_) => _buildMenuList(),
-        );
-      },
+      onPressed: _openMenu,
     );
   }
+
+  Future<void> _openMenu() => _showSheet((_) => _buildMenuList());
 
   Widget _buildBackButton() {
     return const BackButton(color: Colors.white);
   }
 
-  /// TODO: Move bottom modal sheet to its own method with a function callback
+  Future<T?> _showSheet<T>(WidgetBuilder builder) {
+    return showModalBottomSheet<T>(
+      context: context,
+      shape: const BeveledRectangleBorder(),
+      isScrollControlled: true,
+      constraints: const BoxConstraints.tightForFinite(height: 300),
+      builder: builder,
+    );
+  }
+
   Widget _buildMenuList() {
     return OptionsDialog(options: [
       OptionItem(
           onTap: () async {
             // Pop old material dialog
             Navigator.pop(context);
-            _changePlaybackSpeed(await showModalBottomSheet<double>(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => const PlaybackSpeedDialog(speeds: _playbackSpeeds, selected: 1.0),
-            ));
+            _changePlaybackSpeed(await _showSheet<double>((_) =>
+                const PlaybackSpeedDialog(
+                    speeds: _playbackSpeeds, selected: 1.0)));
           },
           iconData: Icons.speed_outlined,
           title: 'Playback Speed'),
       OptionItem(
           onTap: () async {
             Navigator.pop(context);
-            await showModalBottomSheet(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => _buildStreamerList(),
-            );
+            await _showSheet((_) => _buildStreamerList());
           },
           iconData: Icons.video_collection,
           title: 'Stream Source'),
       OptionItem(
           onTap: () async {
             Navigator.pop(context);
-            await showModalBottomSheet(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => _buildVideoTracksList(),
-            );
+            await _showSheet((_) => _buildVideoTracksList());
           },
           iconData: Icons.fullscreen,
           title: 'Video track'),
       OptionItem(
           onTap: () async {
             Navigator.pop(context);
-            await showModalBottomSheet(
-              context: context,
-              shape: const BeveledRectangleBorder(),
-              isScrollControlled: true,
-              constraints: const BoxConstraints.tightForFinite(height: 300),
-              builder: (_) => _buildSubtitleList(),
-            );
+            await _showSheet((_) => _buildSubtitleList());
           },
           iconData: Icons.subtitles,
           title: 'Subtitles'),
-      OptionItem(
-          onTap: () async {
-            Navigator.pop(context);
-            //Pause the player
-            _togglePlaying(player: true);
+      // Mobile pickers don't return a writable path, which the downloaders need.
+      if (!isMobile)
+        OptionItem(
+            onTap: () async {
+              Navigator.pop(context);
+              //Pause the player
+              _togglePlaying(player: true);
 
-            final String? result =
-                await FilePicker.platform.saveFile(dialogTitle: 'Please select where to save the file.', fileName: widget.title.cleanWindows);
+              // Only creates the empty target file, the downloader fills it.
+              final Uri? result = await FilePicker.saveFile(
+                dialogTitle: 'Please select where to save the file.',
+                fileName: '${widget.title.cleanWindows}.mp4',
+                bytes: Uint8List(0),
+              );
 
-            // Dialog has been aborted
-            if (result == null || _currentLink == null) {
-              return;
-            }
+              // Dialog has been aborted
+              if (result == null || _currentLink == null) {
+                return;
+              }
 
-            //Show notification
-            LocalNotification(
-              title: "Download",
-              body: "Starting to download",
-            ).show();
+              //Show notification
+              LocalNotification(
+                title: "Download",
+                body: "Starting to download",
+              ).show();
 
-            Downloaders()
-                .getDownloader(_currentLink!, result)
-                ?.download(
-                  (p0) => logger.i('Downloading with process $p0'),
-                )
-                .onError((error, stackTrace) => LocalNotification(title: "Download", body: error.toString()).show());
-          },
-          iconData: Icons.download,
-          title: 'Download')
+              Downloaders()
+                  .getDownloader(_currentLink!, result.toFilePath())
+                  ?.download(
+                    (p0) => logger.i('Downloading with process $p0'),
+                  )
+                  .onError((error, stackTrace) => LocalNotification(
+                          title: "Download", body: error.toString())
+                      .show());
+            },
+            iconData: Icons.download,
+            title: 'Download')
     ]);
   }
 
@@ -354,7 +435,8 @@ class _VideoPlayerState extends State<VideoPlayer> {
                 Navigator.pop(context);
                 _changeVideoSource(e);
               },
-              title: e.title != null ? '${e.title}/${e.mediaQuality.name}' : 'N/A',
+              title:
+                  e.title != null ? '${e.title}/${e.mediaQuality.name}' : 'N/A',
               iconData: Icons.video_collection,
             ))
         .toList();

@@ -1,5 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/provider/providers.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/util/capsules/search.dart';
@@ -15,15 +15,19 @@ class SearchResponseCard extends StatelessWidget {
     return Material(
       child: InkWell(
         onTap: () async {
-          final FetchResponse response = await Providers().fetch(_searchResponse);
+          final FetchResponse response =
+              await Providers().fetch(_searchResponse);
 
           if (!context.mounted) {
             return;
           }
-          Navigator.push(context, MaterialPageRoute(builder: (context) => WatchableView(response)));
+          Navigator.push(context,
+              MaterialPageRoute(builder: (context) => WatchableView(response)));
         },
         child: Container(
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(10)),
           child: Column(
             children: [
               _searchResponse.thumbnail == null
@@ -31,13 +35,17 @@ class SearchResponseCard extends StatelessWidget {
                   : Expanded(
                       child: CachedNetworkImage(
                         imageUrl: _searchResponse.thumbnail!,
-                        progressIndicatorBuilder: (context, url, downloadProgress) => CircularProgressIndicator(value: downloadProgress.progress),
+                        progressIndicatorBuilder:
+                            (context, url, downloadProgress) =>
+                                CircularProgressIndicator(
+                                    value: downloadProgress.progress),
                         imageBuilder: (context, imageProvider) {
                           return Container(
                               decoration: BoxDecoration(
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black12.withValues(alpha: 0.5),
+                                    color:
+                                        Colors.black12.withValues(alpha: 0.5),
                                     spreadRadius: 2,
                                     blurRadius: 7,
                                     offset: const Offset(0, 6),
@@ -50,12 +58,14 @@ class SearchResponseCard extends StatelessWidget {
                                 fit: BoxFit.scaleDown,
                               ));
                         },
-                        errorWidget: (context, url, error) => const Icon(Icons.error),
+                        errorWidget: (context, url, error) =>
+                            const Icon(Icons.error),
                       ),
                     ),
               Text(
                 _searchResponse.title,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
               ),
               Text(_searchResponse.type.name.toUpperCase()),
             ],

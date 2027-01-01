@@ -15,19 +15,24 @@ import '../../extractor/extractor.dart';
 import '../../util/capsules/media.dart';
 
 class Movies123 extends SiteProvider {
-  Movies123() : super('Movies.co', 'https://www1.123movies.co', [TvType.tv, TvType.movie], 'en');
+  Movies123()
+      : super('Movies.co', 'https://www1.123movies.co',
+            [TvType.tv, TvType.movie], 'en');
 
   @override
   Future<List<SearchResponse>> search(String query) async {
     final Response response = await simpleGet('$mainUrl/search?s=$query');
     final Document document = parse(response.data);
 
-    final List<Element> items = document.querySelectorAll('div.videosContainer .ml-mask.jt');
+    final List<Element> items =
+        document.querySelectorAll('div.videosContainer .ml-mask.jt');
     return items.map((e) {
       final String href = e.attributes['href']!;
-      final String title = e.attributes['title'] ?? e.attributes['oldtitle'] ?? 'N/A';
+      final String title =
+          e.attributes['title'] ?? e.attributes['oldtitle'] ?? 'N/A';
       final bool isMovie = href.contains('/movie/');
-      final Element? thumbnailElement = e.querySelector('.lazy.thumb.mli-thumb');
+      final Element? thumbnailElement =
+          e.querySelector('.lazy.thumb.mli-thumb');
       final String? thumbnail = thumbnailElement?.attributes['src'];
 
       if (isMovie) {
@@ -44,25 +49,32 @@ class Movies123 extends SiteProvider {
     final Document document = parse(response.data);
     final RegExp thumbnailRegex = RegExp(r'(?<=url\()[^)]+');
 
-    final String title = document.querySelector('.topdescriptiondesc')?.children[0].text ??
+    final String title = document
+            .querySelector('.topdescriptiondesc')
+            ?.children[0]
+            .text ??
         'N/A'; //necessary, because movies_co uses different headers, depending on the type of media.
 
-    final String? description = document.querySelector('.topdescriptiondesc > p')?.text;
+    final String? description =
+        document.querySelector('.topdescriptiondesc > p')?.text;
     final String? duration =
         document.querySelector('.chartdescriptionRight > ul > li > span')?.text;
 
-    final String? year = document.querySelector('.chartdescriptionRight > ul > li > span')?.text;
+    final String? year =
+        document.querySelector('.chartdescriptionRight > ul > li > span')?.text;
     final String? styleBackgroundImage =
         document.querySelector('.thumb.mvi-cover')?.attributes['style'];
-    final String? backgroundImage =
-        styleBackgroundImage != null ? thumbnailRegex.stringMatch(styleBackgroundImage) : null;
+    final String? backgroundImage = styleBackgroundImage != null
+        ? thumbnailRegex.stringMatch(styleBackgroundImage)
+        : null;
 
     final String? thumbnail =
         document.querySelector('.topdescriptionthumb > img')?.attributes['src'];
 
     final bool isTv = searchResponse.url.contains('series');
 
-    final String? url = document.querySelector('.thumb.mvi-cover')?.attributes['href'];
+    final String? url =
+        document.querySelector('.thumb.mvi-cover')?.attributes['href'];
     if (url == null) {
       return Future.error('Url not available');
     }
@@ -77,11 +89,12 @@ class Movies123 extends SiteProvider {
      */
 
     if (isTv) {
-      final Element? seasonsElement =
-          watchingDocument.querySelector('.espidoes_listings_area.smallContainer.clear');
+      final Element? seasonsElement = watchingDocument
+          .querySelector('.espidoes_listings_area.smallContainer.clear');
 
       final List<Episode> episodes = [];
-      final int seasons = seasonsElement == null ? 0 : seasonsElement.children.length;
+      final int seasons =
+          seasonsElement == null ? 0 : seasonsElement.children.length;
 
       if (seasonsElement != null) {
         final List<Element> seasonElements = seasonsElement.children;
@@ -92,8 +105,8 @@ class Movies123 extends SiteProvider {
               element.querySelector('.single_epsiode_row_right')!.children;
 
           for (int j = 0; j < episodeElements.length; j++) {
-            final Episode episode =
-                Episode('Episode $j', j, i, null, episodeElements[j].attributes['href']!);
+            final Episode episode = Episode('Episode $j', j, i, null,
+                episodeElements[j].attributes['href']!);
 
             episodes.add(episode);
           }
@@ -132,13 +145,15 @@ class Movies123 extends SiteProvider {
     final Document document = parse(response.data);
 
     final String? url = document
-        .querySelector(
-            loadRequest is TvLoadRequest ? '.playerLock > iframe' : '.videoPlayer > iframe')
+        .querySelector(loadRequest is TvLoadRequest
+            ? '.playerLock > iframe'
+            : '.videoPlayer > iframe')
         ?.attributes['src'];
 
     if (url == null) return;
 
-    final String responseBody = await simpleGet(url).then((value) => value.data);
+    final String responseBody =
+        await simpleGet(url).then((value) => value.data);
 
     //TODO: update regex
     const String decodingAPI = 'https://gomo.to/decoding_v3.php';
@@ -158,9 +173,12 @@ class Movies123 extends SiteProvider {
       return;
     }
 
-    final String xToken =
-        tc.substring(int.parse(sliceStart), int.parse(sliceEnd)).split('').reversed.join() +
-            (rndNumMatch != null ? (rndNumMatch.groups([1, 2]).join('')) : '');
+    final String xToken = tc
+            .substring(int.parse(sliceStart), int.parse(sliceEnd))
+            .split('')
+            .reversed
+            .join() +
+        (rndNumMatch != null ? (rndNumMatch.groups([1, 2]).join('')) : '');
 
     final Response apiResponse = await simplePost(decodingAPI, {
       'tokenCode': tc,
@@ -178,7 +196,8 @@ class Movies123 extends SiteProvider {
         if (link.isEmpty) {
           continue;
         }
-        final Extractor? extractor = Extractors().findExtractor(link.extractMainUrl);
+        final Extractor? extractor =
+            Extractors().findExtractor(link.extractMainUrl);
         if (extractor != null) {
           yield* extractor.extract(link, headers: {'referer': url});
         }

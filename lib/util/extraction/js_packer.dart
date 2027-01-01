@@ -78,8 +78,8 @@ class JSPacker {
           }
 
           if (value.isNotEmpty) {
-            decoded = decoded.replaceRange(
-                element.start + replaceOffset, element.end + replaceOffset, value);
+            decoded = decoded.replaceRange(element.start + replaceOffset,
+                element.end + replaceOffset, value);
             replaceOffset += (value.length - word.length);
           }
         });
@@ -95,7 +95,8 @@ class JSPacker {
 }
 
 class UnBase {
-  static const String alpha_62 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  static const String alpha_62 =
+      '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
   static const String alpha_95 =
       " !\"#\$%&\\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
 
@@ -132,7 +133,8 @@ class UnBase {
       //Reverse the runes (support utf-16, for future traps)
       final String tmp = String.fromCharCodes(str.runes.toList().reversed);
       for (var i = 0; i < tmp.length; i++) {
-        ret += (BigInt.from(radix).pow(i) * BigInt.from(dictionary[tmp.substring(i, i + 1)]!));
+        ret += (BigInt.from(radix).pow(i) *
+            BigInt.from(dictionary[tmp.substring(i, i + 1)]!));
       }
     }
     return ret.toInt();

@@ -9,7 +9,9 @@ import '../../util/capsules/fetch.dart';
 import '../../util/movie_provider/the_movie_db.dart';
 
 class VidSrc extends SiteProvider {
-  VidSrc() : super('VidSrcMe', 'https://v2.vidsrc.me', [TvType.tv, TvType.movie], 'en');
+  VidSrc()
+      : super('VidSrcMe', 'https://v2.vidsrc.me', [TvType.tv, TvType.movie],
+            'en');
 
   @override
   Future<List<SearchResponse>> search(String query) async {
@@ -27,15 +29,16 @@ class VidSrc extends SiteProvider {
   @override
   Future<FetchResponse> fetch(SearchResponse searchResponse) async {
     if (searchResponse.type == TvType.movie) {
-      return MovieFetchResponse(searchResponse.title, searchResponse.url, searchResponse.apiName,
-          TvType.movie, searchResponse.id.toString(),
-          thumbnail: searchResponse.thumbnail, backgroundImage: searchResponse.thumbnail);
+      return MovieFetchResponse(searchResponse.title, searchResponse.url,
+          searchResponse.apiName, TvType.movie, searchResponse.id.toString(),
+          thumbnail: searchResponse.thumbnail,
+          backgroundImage: searchResponse.thumbnail);
     } else {
       final List<Episode> episodes =
           await TheMovieDbApi().getEpisodes(searchResponse.id.toString());
 
-      return TvFetchResponse(searchResponse.title, searchResponse.url, searchResponse.apiName,
-          TvType.tv, searchResponse.id.toString(),
+      return TvFetchResponse(searchResponse.title, searchResponse.url,
+          searchResponse.apiName, TvType.tv, searchResponse.id.toString(),
           thumbnail: searchResponse.thumbnail,
           backgroundImage: searchResponse.thumbnail,
           episodes: episodes,
@@ -56,8 +59,8 @@ class VidSrc extends SiteProvider {
           '$mainUrl/embed/${loadRequest.data}/${loadRequest.season + 1}-${loadRequest.episode + 1}',
           headers: loadRequest.headers);
     } else if (loadRequest is MovieLoadRequest) {
-      yield* VidSrcExtractor()
-          .extract('$mainUrl/embed/${loadRequest.data}/', headers: loadRequest.headers);
+      yield* VidSrcExtractor().extract('$mainUrl/embed/${loadRequest.data}/',
+          headers: loadRequest.headers);
     }
   }
 }

@@ -7,7 +7,7 @@ class NavigationSettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scaleFactor = MediaQuery.of(context).textScaleFactor;
+    final textScaler = MediaQuery.textScalerOf(context);
 
     return Row(
       children: [
@@ -22,7 +22,7 @@ class NavigationSettingsTile extends StatelessWidget {
           padding: const EdgeInsetsDirectional.only(start: 6, end: 2),
           child: Icon(
             CupertinoIcons.chevron_forward,
-            size: 18 * scaleFactor,
+            size: textScaler.scale(18),
           ),
         )
       ],

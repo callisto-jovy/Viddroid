@@ -41,10 +41,13 @@ class Settings {
     _settings = await collectionRef.doc(settingsKey).get() ?? _settings;
   }
 
-  Future<dynamic> getFromDiskIfPossible(String key) =>
-      collectionRef.doc(settingsKey).get().then((value) => value?[key] ?? _settings[key]);
+  Future<dynamic> getFromDiskIfPossible(String key) => collectionRef
+      .doc(settingsKey)
+      .get()
+      .then((value) => value?[key] ?? _settings[key]);
 
-  dynamic get(String key, [dynamic defaultValue]) => _settings[key] ?? defaultValue;
+  dynamic get(String key, [dynamic defaultValue]) =>
+      _settings[key] ?? defaultValue;
 
   /// Updates the map and saves it to disk
   void saveSetting(String key, dynamic settingsValue) {
@@ -72,7 +75,10 @@ class Settings {
     if (list.isEmpty) {
       return List.empty();
     } else {
-      return Providers().siteProviders.where((element) => list.contains(element.name)).toList();
+      return Providers()
+          .siteProviders
+          .where((element) => list.contains(element.name))
+          .toList();
     }
   }
 }

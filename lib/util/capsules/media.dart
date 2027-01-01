@@ -32,7 +32,8 @@ extension MediaQualityExtension on MediaQuality {
       return MediaQuality.unknown;
     }
 
-    return MediaQuality.values.firstWhere((element) => element.quality.toString() == string,
+    return MediaQuality.values.firstWhere(
+        (element) => element.quality.toString() == string,
         orElse: () => MediaQuality.unknown);
   }
 }

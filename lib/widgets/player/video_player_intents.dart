@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SpaceIntent extends Intent {
   const SpaceIntent();
@@ -10,4 +10,8 @@ class SkipForwardIntent extends Intent {
 
 class SkipBackwardIntent extends Intent {
   const SkipBackwardIntent();
+}
+
+class OpenMenuIntent extends Intent {
+  const OpenMenuIntent();
 }

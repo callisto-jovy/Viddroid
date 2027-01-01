@@ -6,12 +6,10 @@ list(APPEND FLUTTER_PLUGIN_LIST
   local_notifier
   media_kit_libs_windows_video
   media_kit_video
-  screen_retriever_windows
-  volume_controller
-  window_manager
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST
+  jni
   media_kit_native_event_loop
 )
 

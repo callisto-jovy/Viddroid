@@ -9,7 +9,7 @@ class BasicDownloader extends Downloader {
     //Simply download the mpv file.
     Dio().download(
       url.url,
-      '$filePath.mp4',
+      filePath,
       options: Options(
         headers: url.header,
       ),
