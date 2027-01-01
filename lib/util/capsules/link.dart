@@ -1,6 +1,8 @@
+import 'package:eval_annotation/eval_annotation.dart';
 import 'package:viddroid/util/capsules/media.dart';
 import 'package:viddroid/util/capsules/subtitle.dart';
 
+@Bind()
 class LinkResponse {
   final String? title;
   final String url;
@@ -19,6 +21,7 @@ class LinkResponse {
   }
 }
 
+@Bind()
 class LoadRequest {
   final String data;
   final TvType type;
@@ -33,6 +36,7 @@ class LoadRequest {
   }
 }
 
+@Bind()
 class TvLoadRequest extends LoadRequest {
   final int season;
   final int episode;
@@ -41,6 +45,7 @@ class TvLoadRequest extends LoadRequest {
       {required this.season, required this.episode, super.headers});
 }
 
+@Bind()
 class MovieLoadRequest extends LoadRequest {
   MovieLoadRequest(super.data, super.type, super.apiName, {super.headers});
 }

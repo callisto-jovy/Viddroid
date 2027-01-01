@@ -30,7 +30,10 @@ class MainView extends StatelessWidget {
           ),
         ],
       ),
-      body: WatchablesList(List.empty()),
+      body: WatchablesList(
+        List.empty(),
+        onSearch: () => _pushView(context, const SearchView()),
+      ),
     );
   }
 }

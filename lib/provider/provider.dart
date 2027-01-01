@@ -1,8 +1,10 @@
+import 'package:eval_annotation/eval_annotation.dart';
 import '../util/capsules/fetch.dart';
 import '../util/capsules/link.dart';
 import '../util/capsules/media.dart';
 import '../util/capsules/search.dart';
 
+@Bind(bridge: true)
 abstract class SiteProvider {
   final String name;
   final String mainUrl;

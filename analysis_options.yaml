@@ -13,6 +13,10 @@ analyzer:
     - android/**
     - windows/**
     - macos/**
+    # Generated, and a package of its own.
+    - lib/eval_plugin.dart
+    - lib/**/*.eval.dart
+    - tool/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

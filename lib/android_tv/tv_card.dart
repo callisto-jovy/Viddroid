@@ -4,61 +4,7 @@ import 'package:flutter/services.dart';
 /// Horizontal inset which keeps content clear of the overscan area of a TV.
 const double tvPadding = 48;
 
-/// Pressable surface with a focus highlight that is visible from across the room.
-class TvCard extends StatefulWidget {
-  final Widget child;
-  final VoidCallback onPressed;
-  final bool autofocus;
-
-  const TvCard(
-      {super.key,
-      required this.child,
-      required this.onPressed,
-      this.autofocus = false});
-
-  @override
-  State<TvCard> createState() => _TvCardState();
-}
-
-class _TvCardState extends State<TvCard> {
-  bool _focused = false;
-
-  void _onFocusChange(bool focused) {
-    setState(() => _focused = focused);
-    if (focused) {
-      // Centered, so the neighbours are always built and reachable with the D-pad.
-      Scrollable.ensureVisible(context,
-          alignment: 0.5, duration: const Duration(milliseconds: 150));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return AnimatedScale(
-      scale: _focused ? 1.05 : 1,
-      duration: const Duration(milliseconds: 150),
-      child: Material(
-        color: _focused ? colors.primaryContainer : colors.surfaceContainerHigh,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: _focused
-              ? BorderSide(color: colors.primary, width: 4)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          autofocus: widget.autofocus,
-          onTap: widget.onPressed,
-          onFocusChange: _onFocusChange,
-          child: widget.child,
-        ),
-      ),
-    );
-  }
-}
-
-/// Horizontal list of [TvCard]s with an optional title.
+/// Horizontal list of cards with an optional title.
 class TvRow extends StatelessWidget {
   final String? title;
   final double height;
@@ -92,7 +38,9 @@ class TvRow extends StatelessWidget {
         if (title != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(tvPadding, 16, tvPadding, 0),
-            child: Text(title!, style: Theme.of(context).textTheme.titleLarge),
+            child: Text(title!,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           ),
         Focus(
           canRequestFocus: false,

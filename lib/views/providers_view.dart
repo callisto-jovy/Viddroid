@@ -40,6 +40,7 @@ class _ProviderSelectionViewState extends State<ProviderSelectionView> {
         children: Providers()
             .siteProviders
             .map((e) => Card(
+                  margin: const EdgeInsets.only(bottom: 10),
                   // The ink must be above the card, otherwise the focus is invisible.
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
@@ -53,7 +54,8 @@ class _ProviderSelectionViewState extends State<ProviderSelectionView> {
                       });
                     },
                     child: Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 14),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -61,13 +63,30 @@ class _ProviderSelectionViewState extends State<ProviderSelectionView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(e.name,
-                                  textScaler: const TextScaler.linear(1.2)),
-                              Text(e.mainUrl),
+                                  style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 2),
+                              Text(e.mainUrl,
+                                  style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant)),
                             ],
                           ),
-                          Checkbox(
-                              value: _selectedProviders.contains(e),
-                              onChanged: null)
+                          Icon(
+                            _selectedProviders.contains(e)
+                                ? Icons.check_circle
+                                : Icons.circle_outlined,
+                            semanticLabel: _selectedProviders.contains(e)
+                                ? 'Selected'
+                                : 'Not selected',
+                            color: _selectedProviders.contains(e)
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                          )
                         ],
                       ),
                     ),

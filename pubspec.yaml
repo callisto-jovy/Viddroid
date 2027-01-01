@@ -20,7 +20,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ">=2.17.0 <4.0.0"
+  sdk: ">=3.0.0 <4.0.0"
   flutter: ">=3.7.0"
 
 # Dependencies specify other packages that your package needs in order to work.
@@ -36,7 +36,6 @@ dependencies:
   material_ui: ^1.14.0
   cupertino_icons: ^2.0.0
   #uuid: ^3.0.7 # Not used atm
-  awesome_snackbar_content: ^0.1.0 # UI enhancement
   file_picker: ^13.6.3 # Needed for desktop file-system-dialoges
   html: ^0.15.1 # HTML parser, similar to Jsoup
   cached_network_image: ^4.1.2 # Cached network images, very nice.
@@ -70,6 +69,11 @@ dependencies:
   pointycastle: any
   cookie_jar: any
   jovial_misc_pc: ^0.9.1
+  dart_eval: ^1.0.2 # Compiles and runs custom scripts, see docs/scripting.md
+  eval_annotation: ^0.8.1 # Marks what scripts can use, see tool/bindgen.
+  archive: any # Unpacks the scripts of a git repository.
+  analyzer: any # Checks the imports of scripts, the version is up to dart_eval.
+  path_provider: ^2.1.7 # Finds the folder for custom scripts
 
 
 dev_dependencies:

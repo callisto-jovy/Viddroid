@@ -1,5 +1,7 @@
+import 'package:eval_annotation/eval_annotation.dart';
 import '../util/capsules/link.dart';
 
+@Bind(bridge: true)
 abstract class Extractor {
   final String name;
   final String mainUrl;

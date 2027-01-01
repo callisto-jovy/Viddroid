@@ -4,6 +4,7 @@ import 'package:viddroid/util/extensions/string_extension.dart';
 import 'package:viddroid/util/network/plugins/proxy_extension.dart';
 import 'package:viddroid/util/setting/settings.dart';
 import 'package:viddroid/views/providers_view.dart';
+import 'package:viddroid/views/scripts_view.dart';
 import 'package:viddroid/widgets/settings/base_settings_tile.dart';
 import 'package:viddroid/widgets/settings/settings_list.dart';
 import 'package:viddroid/widgets/settings/settings_section.dart';
@@ -102,6 +103,18 @@ class _SettingsViewState extends State<SettingsView> {
                       context,
                       MaterialPageRoute(
                         builder: (context) => const ProviderSelectionView(),
+                      )),
+                ),
+                SimpleSettingsTile(
+                  leading: const Icon(Icons.code),
+                  title: const Text('Custom scripts'),
+                  description:
+                      const Text('Add your own providers and extractors.'),
+                  tileType: SettingsTileType.navigationTile,
+                  onPressed: (context) => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ScriptsView(),
                       )),
                 )
               ],

@@ -314,7 +314,24 @@ class _VideoPlayerState extends State<VideoPlayer> {
         buttonBarButtonSize: 24.0,
         buttonBarButtonColor: Colors.white,
         // Modify top button bar:
-        topButtonBar: [_buildBackButton(), const Spacer(), _buildMenuButton()],
+        topButtonBar: [
+          _buildBackButton(),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600),
+            ),
+          ),
+          _buildMenuButton(),
+        ],
+        seekBarPositionColor: Theme.of(context).colorScheme.primary,
+        seekBarThumbColor: Theme.of(context).colorScheme.primary,
       ),
       fullscreen: const MaterialDesktopVideoControlsThemeData(
         // Modify theme options:
@@ -333,7 +350,7 @@ class _VideoPlayerState extends State<VideoPlayer> {
 
   Widget _buildMenuButton() {
     return MaterialDesktopCustomButton(
-      icon: const Icon(Icons.menu),
+      icon: const Icon(Icons.tune),
       onPressed: _openMenu,
     );
   }
@@ -347,9 +364,8 @@ class _VideoPlayerState extends State<VideoPlayer> {
   Future<T?> _showSheet<T>(WidgetBuilder builder) {
     return showModalBottomSheet<T>(
       context: context,
-      shape: const BeveledRectangleBorder(),
       isScrollControlled: true,
-      constraints: const BoxConstraints.tightForFinite(height: 300),
+      constraints: const BoxConstraints(maxWidth: 520, maxHeight: 420),
       builder: builder,
     );
   }

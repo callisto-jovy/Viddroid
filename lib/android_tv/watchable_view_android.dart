@@ -1,10 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/android_tv/tv_card.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/views/video_player.dart';
 import 'package:viddroid/widgets/cards/episode_card.dart';
+import 'package:viddroid/widgets/cards/media_card.dart';
 import 'package:viddroid/widgets/half_page_image.dart';
+import 'package:viddroid/widgets/media_header.dart';
 
 class AndroidWatchableView extends StatefulWidget {
   final FetchResponse fetchResponse;
@@ -26,68 +27,31 @@ class _AndroidWatchableViewState extends State<AndroidWatchableView> {
 
   Widget _buildHeader() {
     final FetchResponse response = widget.fetchResponse;
-    final TextTheme textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(tvPadding, 32, tvPadding, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 150,
-            height: 220,
-            child: response.thumbnail == null
-                ? const Icon(Icons.movie, size: 64)
-                : CachedNetworkImage(
-                    imageUrl: response.thumbnail!,
-                    fit: BoxFit.cover,
-                    errorWidget: (context, url, error) =>
-                        const Icon(Icons.error),
+      padding: const EdgeInsets.fromLTRB(tvPadding, 24, tvPadding, 8),
+      child: MediaHeader(
+        response,
+        action: response is MovieFetchResponse
+            ? MediaCard(
+                autofocus: true,
+                onPressed: () => VideoPlayer.open(
+                    context, response, response.toLoadRequest()),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Icon(Icons.play_arrow_rounded),
+                      SizedBox(width: 8),
+                      Text('Play',
+                          style: TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700)),
+                    ],
                   ),
-          ),
-          const SizedBox(width: 32),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(response.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.headlineLarge),
-                const SizedBox(height: 8),
-                Text([
-                  response.type.name.toUpperCase(),
-                  if (response.year != null) response.year,
-                  if (response.duration != null) response.duration,
-                ].join('  •  ')),
-                const SizedBox(height: 12),
-                Text(response.description ?? 'N/A',
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyLarge),
-                if (response is MovieFetchResponse) ...[
-                  const SizedBox(height: 16),
-                  TvCard(
-                    autofocus: true,
-                    onPressed: () => VideoPlayer.open(
-                        context, response, response.toLoadRequest()),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 12),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: const [
-                          Icon(Icons.play_arrow),
-                          SizedBox(width: 8),
-                          Text('Play')
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+                ),
+              )
+            : null,
       ),
     );
   }
@@ -98,7 +62,7 @@ class _AndroidWatchableViewState extends State<AndroidWatchableView> {
       itemCount: _seasons.length,
       itemBuilder: (_, index) {
         final int season = _seasons[index];
-        return TvCard(
+        return MediaCard(
           onPressed: () => setState(() => _season = season),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -127,7 +91,7 @@ class _AndroidWatchableViewState extends State<AndroidWatchableView> {
       itemCount: episodes.length,
       itemBuilder: (_, index) {
         final Episode episode = episodes[index];
-        return TvCard(
+        return MediaCard(
           autofocus: index == 0,
           onPressed: () => VideoPlayer.open(
               context, widget.fetchResponse, episode.toLoadRequest(),

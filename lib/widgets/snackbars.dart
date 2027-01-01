@@ -1,29 +1,22 @@
-import 'package:awesome_snackbar_content/awesome_snackbar_content.dart';
 import 'package:material_ui/material_ui.dart';
 
-SnackBar _defaultBar(Widget content) => SnackBar(
-    elevation: 0,
-    behavior: SnackBarBehavior.floating,
-    backgroundColor: Colors.transparent,
-    content: content);
-
-SnackBar successSnackbar(String message) => _defaultBar(
-      AwesomeSnackbarContent(
-        title: 'Success!',
-        message: message,
-        contentType: ContentType.success,
+SnackBar _snackbar(IconData icon, Color color, String message) => SnackBar(
+      content: Row(
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+              child:
+                  Text(message, maxLines: 4, overflow: TextOverflow.ellipsis)),
+        ],
       ),
     );
 
-SnackBar infoSnackbar(String message) => _defaultBar(AwesomeSnackbarContent(
-    title: 'Hey!', message: message, contentType: ContentType.help));
+SnackBar successSnackbar(String message) =>
+    _snackbar(Icons.check_circle, const Color(0xFF4CC38A), message);
 
-SnackBar errorSnackbar(String message) => _defaultBar(
-      AwesomeSnackbarContent(
-        title: 'Oh Snap!',
-        message: message,
+SnackBar infoSnackbar(String message) =>
+    _snackbar(Icons.info, const Color(0xFF7FB0FF), message);
 
-        /// change contentType to ContentType.success, ContentType.warning or ContentType.help for variants
-        contentType: ContentType.failure,
-      ),
-    );
+SnackBar errorSnackbar(String message) =>
+    _snackbar(Icons.error, const Color(0xFFFF6B6B), message);

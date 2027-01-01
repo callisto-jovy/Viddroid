@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:localstore/localstore.dart';
 import 'package:viddroid/android_tv/main_view_android.dart';
 import 'package:viddroid/android_tv/search_view_android.dart';
-import 'package:viddroid/android_tv/tv_card.dart';
+import 'package:viddroid/widgets/cards/media_card.dart';
 import 'package:viddroid/android_tv/watchable_view_android.dart';
 import 'package:viddroid/main.dart';
 import 'package:viddroid/provider/provider.dart';
@@ -240,7 +240,7 @@ void main() {
   testWidgets('focused cards are highlighted', (tester) async {
     await _pumpTv(tester);
     final Iterable<AnimatedScale> scales = tester.widgetList(
-        find.descendant(of: find.byType(TvCard), matching: find.byType(AnimatedScale)));
+        find.descendant(of: find.byType(MediaCard), matching: find.byType(AnimatedScale)));
     expect(scales.map((e) => e.scale > 1), [true, false]);
   }, variant: _android);
 }

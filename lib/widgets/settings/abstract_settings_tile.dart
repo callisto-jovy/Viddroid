@@ -33,13 +33,17 @@ mixin SettingsTile {
     return Container(
       width: MediaQuery.of(context).size.width,
       padding: EdgeInsets.only(
-        left: 18,
+        // Aligned with the title, which follows the leading icon.
+        left: 54,
         right: 18,
-        top: textScaler.scale(8),
-        bottom: additionalInfo.needToShowDivider ? 24 : textScaler.scale(8),
+        bottom: textScaler.scale(16),
       ),
       decoration: const BoxDecoration(),
-      child: description,
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+            height: 1.4, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        child: description,
+      ),
     );
   }
 

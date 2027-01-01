@@ -16,15 +16,15 @@ class PlaybackSpeedDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color selectedColor = Theme.of(context).primaryColor;
+    final Color selectedColor = Theme.of(context).colorScheme.primary;
 
     return ListView.builder(
       shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(vertical: 12),
       physics: const ScrollPhysics(),
       itemBuilder: (context, index) {
         final speed = _speeds[index];
         return ListTile(
-          dense: true,
           autofocus: speed == _selected,
           title: Row(
             children: [
@@ -37,7 +37,7 @@ class PlaybackSpeedDialog extends StatelessWidget {
               else
                 Container(width: 20.0),
               const SizedBox(width: 16.0),
-              Text(speed.toString()),
+              Text('${speed}x'),
             ],
           ),
           selected: speed == _selected,

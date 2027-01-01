@@ -10,7 +10,7 @@ packages:
     source: hosted
     version: "112.0.0"
   analyzer:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: analyzer
       sha256: "6efeb296e805e7e4b67d1685193ffb6a34eb39486b16bdfc8e38b31e59ccb946"
@@ -25,8 +25,16 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.1"
-  archive:
+  ansi_modifier:
     dependency: transitive
+    description:
+      name: ansi_modifier
+      sha256: d9524ae6bda0a5c6abf2691da27ec27d1f5c3f4296cb6f13a1b3cdf660110bc5
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.1"
+  archive:
+    dependency: "direct main"
     description:
       name: archive
       sha256: "391f231752160a87b9952569cbc03a4001a7bd8782fa9429ea6c4bde077af9b9"
@@ -57,14 +65,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
-  awesome_snackbar_content:
-    dependency: "direct main"
-    description:
-      name: awesome_snackbar_content
-      sha256: "1aac8861d567ba0f8a5dc8e79e525b50f70d6feedf4cbe99e08efb29fce6039d"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.8"
   boolean_selector:
     dependency: transitive
     description:
@@ -145,6 +145,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.6"
+  change_case:
+    dependency: transitive
+    description:
+      name: change_case
+      sha256: e41ef3df58521194ef8d7649928954805aeb08061917cf658322305e61568003
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.0"
   characters:
     dependency: transitive
     description:
@@ -201,6 +209,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.1"
+  control_flow_graph:
+    dependency: transitive
+    description:
+      name: control_flow_graph
+      sha256: "30e929a1d0b15b493f472e7c46f500b19194c9be628be8ca59d788e1e345e859"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.4.0"
   convert:
     dependency: transitive
     description:
@@ -257,6 +273,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.8"
+  dart_eval:
+    dependency: "direct main"
+    description:
+      name: dart_eval
+      sha256: "80cba1faf5204972a5ff3fcef99bb2d929ebc8b3a500a64d8f666b49361782e0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.2"
   dart_style:
     dependency: transitive
     description:
@@ -297,6 +321,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.2"
+  directed_graph:
+    dependency: transitive
+    description:
+      name: directed_graph
+      sha256: c946c77cdfc865d9f9442a3764db4b2f090ef40b5694734254125c51a85c47b7
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.3.0"
   encrypt:
     dependency: "direct main"
     description:
@@ -305,6 +337,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "5.0.3"
+  eval_annotation:
+    dependency: "direct main"
+    description:
+      name: eval_annotation
+      sha256: "8a1f7bd1b6cf004a4b045ed8a24bc7faa8dd88e9deb8899689c0ab26ac6234a4"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.8.1"
+  exception_templates:
+    dependency: transitive
+    description:
+      name: exception_templates
+      sha256: f0bbdfb2ac5bdeb9bfa2143ff5f75cb963379c1de8a41a16f308c5bee944dd9a
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
   fake_async:
     dependency: transitive
     description:
@@ -419,14 +467,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.11.1"
-  flutter_svg:
-    dependency: transitive
-    description:
-      name: flutter_svg
-      sha256: "3122d9b4bca546250b635096913d35a5e7ffd646a71fc31f83460a74d6132ac8"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.6.0"
   flutter_test:
     dependency: "direct dev"
     description: flutter
@@ -573,6 +613,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.12.0"
+  lazy_memo:
+    dependency: transitive
+    description:
+      name: lazy_memo
+      sha256: "4c00b1abcfbc9f76ff281985a5c6051eb503ce22106923eacdbe5d03ab4c2383"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.1"
   leak_tracker:
     dependency: transitive
     description:
@@ -757,6 +805,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  more:
+    dependency: transitive
+    description:
+      name: more
+      sha256: d32259c6bc2d5415a8a6f11a565fe22729af90b7ca129bdf5aad59f3c16f71c7
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.10.0"
   native_toolchain_c:
     dependency: transitive
     description:
@@ -829,16 +885,8 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.9.1"
-  path_parsing:
-    dependency: transitive
-    description:
-      name: path_parsing
-      sha256: "883402936929eac138ee0a45da5b0f2c80f89913e6dc3bf77eb65b84b409c6ca"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.0"
   path_provider:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: path_provider
       sha256: "0c96a414722bb63f2aa059adef62ff675bb019630b02d45813aedd09669fd413"
@@ -965,6 +1013,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.29.0"
+  quote_buffer:
+    dependency: transitive
+    description:
+      name: quote_buffer
+      sha256: b8221289e0bde4b937ef7c288c18e9b70c3f2b7b8684f7e9f9ca465c727b4fc8
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.0"
   record_use:
     dependency: transitive
     description:
@@ -1186,30 +1242,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.5.1"
-  vector_graphics:
-    dependency: transitive
-    description:
-      name: vector_graphics
-      sha256: "51a00c9930636deb1c03e2ea7d47145fcc86e04a8824184f60596f4c94fd125a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.3.2"
-  vector_graphics_codec:
-    dependency: transitive
-    description:
-      name: vector_graphics_codec
-      sha256: "023f3afd1b08d040406e7ccc324f5173c04762a59e374f29d04cef00a4940742"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.2.0"
-  vector_graphics_compiler:
-    dependency: transitive
-    description:
-      name: vector_graphics_compiler
-      sha256: "8e162c883f9ce3b937ea444d08c04922f8896a3e4a98b32d40e601050e1e79d7"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.3.10"
   vector_math:
     dependency: transitive
     description:

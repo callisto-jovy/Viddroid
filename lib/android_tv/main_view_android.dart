@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:viddroid/android_tv/search_view_android.dart';
 import 'package:viddroid/android_tv/tv_card.dart';
 import 'package:viddroid/views/settings_view.dart';
+import 'package:viddroid/widgets/cards/media_card.dart';
 
 class AndroidMainView extends StatelessWidget {
   final String title;
@@ -14,16 +15,18 @@ class AndroidMainView extends StatelessWidget {
     return SizedBox(
       width: 220,
       height: 140,
-      child: TvCard(
+      child: MediaCard(
         autofocus: autofocus,
         onPressed: () =>
             Navigator.push(context, MaterialPageRoute(builder: (_) => route)),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 48),
+            Icon(icon, size: 40),
             const SizedBox(height: 12),
-            Text(label, style: Theme.of(context).textTheme.titleLarge),
+            Text(label,
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -38,7 +41,11 @@ class AndroidMainView extends StatelessWidget {
           padding: const EdgeInsets.all(tvPadding),
           child: Column(
             children: [
-              Text(title, style: Theme.of(context).textTheme.displayMedium),
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 44,
+                      letterSpacing: -0.5,
+                      fontWeight: FontWeight.w800)),
               const SizedBox(height: 40),
               Wrap(
                 spacing: 24,

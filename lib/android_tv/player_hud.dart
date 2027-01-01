@@ -23,10 +23,19 @@ class PlayerHud extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Container(
-          color: Colors.black54,
-          padding: const EdgeInsets.fromLTRB(48, 16, 48, 32),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Color(0xE6000000)],
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(48, 64, 48, 32),
           child: DefaultTextStyle(
-            style: const TextStyle(color: Colors.white, fontSize: 18),
+            style: Theme.of(context)
+                .textTheme
+                .bodyLarge!
+                .copyWith(color: Colors.white, fontSize: 18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -44,6 +53,8 @@ class PlayerHud extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 LinearProgressIndicator(
+                  backgroundColor: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
                   value: duration == Duration.zero
                       ? 0
                       : position.inMilliseconds / duration.inMilliseconds,

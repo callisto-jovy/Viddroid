@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:local_notifier/local_notifier.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:viddroid/android_tv/main_view_android.dart';
 import 'package:viddroid/constants.dart';
+import 'package:viddroid/scripting/scripts.dart';
+import 'package:viddroid/theme.dart';
 import 'package:viddroid/util/setting/settings.dart';
 import 'package:viddroid/util/watchable/watchables.dart';
 import 'package:viddroid/views/main_view.dart';
@@ -14,6 +18,8 @@ void main() async {
   MediaKit.ensureInitialized();
   await Settings().init();
   await Watchables().init();
+  // Not awaited, the app must start no matter what the scripts do.
+  unawaited(Scripts().start());
 
   /// Local notifier does not work for the web, obviously
   await localNotifier.setup(
@@ -36,29 +42,13 @@ class MyApp extends StatelessWidget {
         ignoreTextFields: false),
   };
 
-  // The default is barely visible on a TV. Must differ from the blue grey of
-  // selected items.
-  Color? get _focusColor =>
-      isMobile ? Colors.lightBlue.withValues(alpha: 0.6) : null;
-
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Viddroid',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.blueGrey,
-        focusColor: _focusColor,
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.blueGrey,
-        brightness: Brightness.dark,
-        focusColor: _focusColor,
-      ),
-      themeMode: ThemeMode.system,
+      theme: buildAppTheme(),
       scrollBehavior: CustomScrollBehaviour(),
       builder: (_, child) => isMobile
           ? Shortcuts(shortcuts: _dpadShortcuts, child: child!)

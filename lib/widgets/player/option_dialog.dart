@@ -29,6 +29,7 @@ class _OptionsDialogState extends State<OptionsDialog> {
           Flexible(
             child: ListView.builder(
               shrinkWrap: true,
+              padding: const EdgeInsets.only(top: 12),
               itemCount: widget.options.length,
               itemBuilder: (context, i) {
                 return ListTile(
