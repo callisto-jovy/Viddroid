@@ -1,0 +1,13 @@
+name: bindgen
+description: Generates the bindings for custom scripts, see docs/scripting.md.
+publish_to: none
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dependencies:
+  # The same version as in the app, it has to match the generated code.
+  dart_eval: 1.0.2
+  # dart_eval 1.0.2 does not find any annotation with newer versions, which the
+  # app uses. That is why this is a package of its own.
+  analyzer: 14.3.0
