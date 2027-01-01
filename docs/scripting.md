@@ -73,9 +73,10 @@ class MyProvider extends SiteProvider {
 }
 ```
 
-Complete scripts are in [examples/scripts](../examples/scripts). They search the
-Internet Archive, and the provider needs the extractor. Inside of this repository
-an IDE completes and checks scripts like any other file.
+Complete scripts are in [examples/scripts](../examples/scripts). They find the
+videos and recordings of the Internet Archive, and the provider needs the
+extractor. Inside of this repository an IDE completes and checks scripts like any
+other file.
 
 ### Provider
 
@@ -137,11 +138,15 @@ cookies, and throw if the answer is not a 2xx status.
 
 ## Finding errors
 
-The reason why a script could not be loaded is shown in *Custom scripts*, with
-the line and column for most mistakes. Errors while a script runs are logged with
-the functions of the script that led to them, but dart_eval does not know the
-lines. Everything a script prints ends up in the log of the app, preceded by the
-name of the file.
+Select a script in *Custom scripts* to see its latest 200 messages:
+
+- everything it prints with `print`, up to 500 lines per call,
+- errors while it runs, with the functions of the script that led to them, but
+  without lines, as dart_eval does not know them,
+- the reason why it could not be loaded, with line and column for most mistakes.
+
+Selecting a message copies it. The messages are kept until the app is closed or
+the script is removed. Debug builds also write them to the console of the app.
 
 ## Security
 

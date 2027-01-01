@@ -15,6 +15,7 @@ import 'package:viddroid/provider/provider.dart';
 import 'package:viddroid/provider/providers.dart';
 import 'package:viddroid/scripting/git_repository.dart';
 import 'package:viddroid/scripting/script_host.dart';
+import 'package:viddroid/scripting/script_log.dart';
 import 'package:viddroid/scripting/scripts.dart';
 import 'package:viddroid/util/capsules/fetch.dart';
 import 'package:viddroid/util/capsules/link.dart';
@@ -22,6 +23,7 @@ import 'package:viddroid/util/capsules/media.dart';
 import 'package:viddroid/util/capsules/search.dart';
 import 'package:viddroid/util/extensions/string_extension.dart';
 import 'package:viddroid/util/setting/settings.dart';
+import 'package:viddroid/views/script_log_view.dart';
 import 'package:viddroid/views/scripts_view.dart';
 
 /// Answers from [responses] (by the start of the url) instead of the network.
@@ -140,48 +142,121 @@ void main() {
     expect(Extractors().extractors, builtInExtractors);
   });
 
-  test('the example scripts work together', () async {
-    useNetwork({
-      'https://archive.org/advancedsearch.php': jsonEncode({
-        'response': {
-          'docs': [
-            {'identifier': 'nosferatu', 'title': 'Nosferatu'}
-          ]
-        }
-      }),
-      'https://archive.org/metadata/nosferatu': jsonEncode({
-        'metadata': {'year': '1922', 'description': '<b>A</b> vampire'}
-      }),
-      'https://archive.org/download/nosferatu/':
-          '<table><tr><td><a href="../">Up</a></td></tr>'
-              '<tr><td><a href="film%201.mp4">Film</a></td></tr></table>',
-    });
-    for (final String name in ['provider', 'extractor']) {
-      File('examples/scripts/archive_$name.dart')
-          .copySync('${folder.path}/archive_$name.dart');
+  group('the example scripts', () {
+    Map<String, Object?> file(String name, String format,
+            {String? original,
+            String length = '600',
+            String height = '480',
+            int size = 1,
+            String? title}) =>
+        {
+          'name': name,
+          'format': format,
+          'original': original,
+          'title': title,
+          'length': length,
+          'height': height,
+          'size': '$size'
+        };
+
+    Future<FetchResponse> fetch(
+        Map<String, Object?> metadata, List<Map<String, Object?>> files) async {
+      useNetwork({
+        'https://archive.org/advancedsearch.php': jsonEncode({
+          'response': {
+            'docs': [
+              {'identifier': 'item', 'title': 'An item'}
+            ]
+          }
+        }),
+        'https://archive.org/metadata/item':
+            jsonEncode({'metadata': metadata, 'files': files}),
+      });
+      for (final String name in ['provider', 'extractor']) {
+        File('examples/scripts/archive_$name.dart')
+            .copySync('${folder.path}/archive_$name.dart');
+      }
+      await loadScripts({});
+      expect(Scripts().statuses.map((e) => e.error), [null, null]);
+      expect(Scripts().statuses.map((e) => e.kind), ['extractor', 'provider']);
+
+      final SearchResponse result =
+          (await Providers().provider('Internet Archive').search('nosferatu'))
+              .single;
+      expect(result.title, 'An item');
+      expect(network.requests.single.uri.queryParameters['q'],
+          'nosferatu mediatype:(movies OR audio)');
+      return Providers().fetch(result);
     }
-    await loadScripts({});
-    expect(Scripts().statuses.map((e) => e.error), [null, null]);
-    expect(Scripts().statuses.map((e) => e.kind), ['extractor', 'provider']);
 
-    final SiteProvider provider = Providers().provider('Internet Archive');
-    expect(provider.types, [TvType.movie]);
-    final SearchResponse result = (await provider.search('nosferatu')).single;
-    expect(result, isA<MovieSearchResponse>());
-    expect(result.title, 'Nosferatu');
-    expect(network.requests.single.uri.queryParameters['q'],
-        'title:(nosferatu) AND collection:feature_films');
+    Future<List<LinkResponse>> load(LoadRequest request) =>
+        Providers().provider('Internet Archive').load(request).toList();
 
-    final MovieFetchResponse movie =
-        await Providers().fetch(result) as MovieFetchResponse;
-    expect(movie.year, '1922');
-    expect(movie.description, 'A vampire');
+    test('find a movie in several formats', () async {
+      final MovieFetchResponse movie = await fetch({
+        'title': 'Nosferatu',
+        'date': '1922-1925',
+        'description': ['<b>A</b> vampire', 'silent'],
+      }, [
+        file('film #1.avi', 'DivX', length: '1:30:00', size: 5, height: '720'),
+        file('film #1_512kb.mp4', 'h.264', original: 'film #1.avi', size: 9),
+        file('film.png', 'PNG'),
+        file('sound.m4a', 'MPEG-4 Audio'),
+      ]) as MovieFetchResponse;
+      expect(movie.title, 'Nosferatu');
+      expect(movie.year, '1922');
+      expect(movie.duration, '90 min');
+      expect(movie.description, 'A vampire\nsilent');
 
-    final LinkResponse link =
-        await Providers().load(movie.toLoadRequest()).single;
-    expect(link.url, 'https://archive.org/download/nosferatu/film%201.mp4');
-    expect(link.title, 'Film');
-    expect(link.mediaQuality, MediaQuality.unknown);
+      final List<LinkResponse> links = await load(movie.toLoadRequest());
+      expect(links.map((e) => e.url), [
+        'https://archive.org/download/item/film%20%231_512kb.mp4',
+        'https://archive.org/download/item/film%20%231.avi',
+      ]);
+      expect(links.map((e) => e.mediaQuality),
+          [MediaQuality.p_480, MediaQuality.p_720]);
+    });
+
+    test('show several videos as a series', () async {
+      final TvFetchResponse show = await fetch({
+        'title': 'Show'
+      }, [
+        file('Show S03E10.mp4', 'MPEG4'),
+        file('Show S03E2.mkv', 'Matroska', size: 5, title: 'Second'),
+        file('Show S03E2.ia.mp4', 'h.264 IA', original: 'Show S03E2.mkv'),
+        file('Show S03E2.mp4', 'h.264', original: 'Show S03E2.mkv', size: 7),
+        file('Show S03E2_1.jpg', 'Thumbnail', original: 'Show S03E2.mkv'),
+        file('Show Episode 4 Season 1.mp4', 'MPEG4'),
+        file('trailer.mp4', 'MPEG4', length: '0:09'),
+      ]) as TvFetchResponse;
+      // The app starts with season 0, which must not be empty.
+      expect(show.seasons, 2);
+      expect(show.episodes.map((e) => [e.season, e.index, e.name]), [
+        [0, 0, 'Show Episode 4 Season 1'],
+        [1, 0, 'Second'],
+        [1, 1, 'Show S03E10'],
+      ]);
+      expect(show.episodes[1].thumbnail,
+          'https://archive.org/download/item/Show%20S03E2_1.jpg');
+
+      final List<LinkResponse> links = await load(TvLoadRequest(
+          show.episodes[1].data, TvType.tv, show.apiName,
+          season: 1, episode: 0));
+      expect(links.map((e) => e.title), ['h.264', 'Matroska']);
+    });
+
+    test('find the tracks of a recording', () async {
+      final MovieFetchResponse concert = await fetch({
+        'title': 'Concert',
+        'mediatype': 'audio'
+      }, [
+        file('2.mp3', 'VBR MP3', size: 9),
+        file('1.mp3', 'VBR MP3'),
+        file('1.flac', 'Flac'),
+      ]) as MovieFetchResponse;
+      final List<LinkResponse> links = await load(concert.toLoadRequest());
+      expect(links.map((e) => e.title), ['1.mp3 (VBR MP3)', '2.mp3 (VBR MP3)']);
+    });
   });
 
   test('all values survive the way through a script', () async {
@@ -365,7 +440,7 @@ class E extends Extractor {
         .state<NavigatorState>(find.byType(Navigator))
         .push(MaterialPageRoute<void>(builder: (_) => const ScriptsView()));
     await tester.pumpAndSettle();
-    expect(find.text('provider from b.dart'), findsOneWidget);
+    expect(find.textContaining('provider from b.dart'), findsOneWidget);
     expect(find.textContaining('Parsing error'), findsOneWidget);
 
     final Set<String> focused = {};
@@ -389,6 +464,16 @@ class E extends Extractor {
       'a.dart',
       'My provider'
     });
+
+    // The last tile is the one of the working script.
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(find.byType(ScriptLogView), findsOneWidget);
+    expect(find.text('The script has been loaded'), findsOneWidget);
+    ScriptLog().add('b.dart', Level.error, 'oops', 'P.search');
+    await tester.pumpAndSettle();
+    expect(find.text('oops\nP.search'), findsOneWidget);
+
     // The isolates have to end outside of the fake clock.
     await tester.runAsync(() async {
       folder.listSync().forEach((e) => e.deleteSync());
@@ -419,6 +504,30 @@ class E extends Extractor {
     await provider.search('print');
     Logger.removeLogListener(listener);
     expect(lines, contains('b.dart: hello'));
+
+    // The same is in the app, for developers without the console.
+    final List<ScriptMessage> messages = ScriptLog().messages('b.dart');
+    expect(messages.map((e) => e.level), [Level.info, Level.error, Level.info]);
+    expect(messages[1].text, contains('No element'));
+    expect(messages[1].trace, contains('P.search (b.dart)'));
+    expect(messages[2].text, 'hello');
+    expect(ScriptLog().messages('a_type.dart').single.level, Level.error);
+
+    // Messages of removed scripts are not kept.
+    File('${folder.path}/b.dart').deleteSync();
+    await Scripts().load(folder);
+    expect(ScriptLog().messages('b.dart'), isEmpty);
+  });
+
+  test('printing too much does not flood the app', () async {
+    await loadScripts({
+      'p.dart': _provider('P',
+          search: "for (int i = 0; i < 2000; i++) { print('\$i'); } return [];")
+    });
+    await Providers().provider('P').search('');
+    final List<ScriptMessage> messages = ScriptLog().messages('p.dart');
+    expect(messages, hasLength(ScriptLog.maxMessages));
+    expect(messages.last.text, contains('left out'));
   });
 
   test('a script cannot pose as another provider', () async {
